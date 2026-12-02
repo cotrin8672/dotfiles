@@ -65,7 +65,7 @@ return {
 			callback = function(args)
 				local bufnr = args.buf
 				local client = vim.lsp.get_client_by_id(args.data.client_id)
-				if client and client.name == "rust_analyzer" then
+				if client and client:supports_method("textDocument/inlayHint", bufnr) then
 					vim.lsp.inlay_hint.enable(true, { bufnr = bufnr })
 				end
 				local map = function(lhs, rhs)
@@ -120,6 +120,7 @@ return {
 			capabilities = capabilities,
 			settings = {
 				Lua = {
+					hint = { enable = true },
 					diagnostics = {
 						globals = {
 							"vim",
@@ -149,8 +150,10 @@ return {
 			capabilities = capabilities,
 		})
 
-		vim.lsp.config("fatou", {
-			cmd = { "fatou", "lsp" },
+		local jetls = vim.fn.expand("~/.julia/bin/jetls")
+		vim.lsp.config("jetls", {
+			cmd = vim.fn.has("win32") == 1 and { "cmd.exe", "/d", "/c", jetls .. ".bat", "serve" }
+				or { jetls, "serve" },
 			filetypes = { "julia" },
 			root_markers = { "Project.toml", "JuliaProject.toml", ".git" },
 			-- Keep Julia LSP enabled without watching files on SMB shares.
@@ -163,6 +166,16 @@ return {
 
 		vim.lsp.config("ts_ls", {
 			capabilities = capabilities,
+			init_options = {
+				preferences = {
+					includeInlayParameterNameHints = "all",
+					includeInlayFunctionParameterTypeHints = true,
+					includeInlayVariableTypeHints = true,
+					includeInlayPropertyDeclarationTypeHints = true,
+					includeInlayFunctionLikeReturnTypeHints = true,
+					includeInlayEnumMemberValueHints = true,
+				},
+			},
 		})
 
 		local matlab_include = require("config.matlab.toolchain").clang_include_flag()
@@ -193,8 +206,8 @@ return {
 			"bashls",
 			"clangd",
 			"cssls",
-			"fatou",
 			"html",
+			"jetls",
 			"lua_ls",
 			"marksman",
 			"nushell",

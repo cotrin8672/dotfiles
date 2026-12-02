@@ -37,10 +37,18 @@ return {
 
 		local group = vim.api.nvim_create_augroup("NvimTreesitter", { clear = true })
 
+		local function start(buf)
+			pcall(vim.treesitter.start, buf)
+			-- indent/julia.vim reads syntax groups to skip `end` inside `a[2:end]`.
+			if vim.bo[buf].filetype == "julia" then
+				vim.bo[buf].syntax = "ON"
+			end
+		end
+
 		vim.api.nvim_create_autocmd("FileType", {
 			group = group,
 			callback = function(event)
-				pcall(vim.treesitter.start, event.buf)
+				start(event.buf)
 			end,
 		})
 
@@ -49,7 +57,7 @@ return {
 
 			for _, buf in ipairs(vim.api.nvim_list_bufs()) do
 				if vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].filetype ~= "" then
-					pcall(vim.treesitter.start, buf)
+					start(buf)
 				end
 			end
 		end)

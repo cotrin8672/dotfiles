@@ -4,20 +4,18 @@ return {
 	opts = {
 		formatters = {
 			["google-java-format"] = { prepend_args = { "--aosp" } },
-			fatou = {
-				command = "fatou",
-				args = { "format", "--safe", "-" },
-				stdin = true,
-				cwd = function(_, ctx)
-					return ctx.dirname
-				end,
+			runic = {
+				command = vim.fn.has("win32") == 1 and "cmd.exe" or vim.fn.expand("~/.julia/bin/runic"),
+				prepend_args = vim.fn.has("win32") == 1
+					and { "/d", "/c", vim.fn.expand("~/.julia/bin/runic.bat") }
+					or nil,
 			},
 		},
 		formatters_by_ft = {
 			c = { "clang_format" },
 			cpp = { "clang_format" },
 			java = { "google-java-format" },
-			julia = { "fatou", lsp_format = "never" },
+			julia = { "runic", lsp_format = "never" },
 			lua = { "stylua" },
 			nix = { "alejandra" },
 			css = { "prettier" },

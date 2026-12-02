@@ -9,6 +9,7 @@ return {
 	end,
 	opts = {
 		default_file_explorer = true,
+		skip_confirm_for_simple_edits = true,
 		float = {
 			max_width = 0.7,
 			max_height = 0.8,

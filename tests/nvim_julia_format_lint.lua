@@ -1,4 +1,4 @@
--- nvim --headless --clean -i NONE -n -l tests/nvim_julia_fatou.lua
+-- mise exec -- nvim --headless --clean -i NONE -n -l tests/nvim_julia_format_lint.lua
 local root = vim.fn.fnamemodify("dot_config/nvim", ":p"):gsub("[/\\]$", "")
 vim.opt.rtp:prepend(root)
 for _, plugin in ipairs({ "conform.nvim", "nvim-lint" }) do
@@ -13,8 +13,8 @@ local ok, err = pcall(function()
 	vim.cmd("edit " .. vim.fn.fnameescape(path))
 	vim.bo.filetype = "julia"
 	local buf = vim.api.nvim_get_current_buf()
-	assert(conform.get_formatter_info("fatou", buf).available, "Fatou executable unavailable")
-	assert(conform.list_formatters(buf)[1].name == "fatou", "Julia formatter must be Fatou")
+	assert(conform.get_formatter_info("runic", buf).available, "Runic executable unavailable")
+	assert(conform.list_formatters(buf)[1].name == "runic", "Julia formatter must be Runic")
 	assert(lint.linters_by_ft.julia[1] == "fatou", "Julia linter must be Fatou")
 	local writes = 0
 	vim.api.nvim_create_autocmd("BufWritePost", {
@@ -66,4 +66,4 @@ end)
 vim.cmd("silent! bwipeout!")
 vim.fn.delete(path)
 assert(ok, err)
-print("JULIA_FATOU_FORMAT_LINT_OK")
+print("JULIA_RUNIC_FORMAT_FATOU_LINT_OK")

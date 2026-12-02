@@ -55,7 +55,7 @@ add-mason-bin-to-path
 $env.config.show_banner = false
 
 def lab [project?: string] {
-    let root = '\\nixos\share\julia\LLEs'
+    let root = 'C:\Users\Public\syncthing\LLEs'
     let project = if $project != null { $project } else {
         # fzf draws on stderr when --height is set, so capture only stdout (no `complete`).
         # path join avoids `\{r}`, which fzf treats as an escaped literal brace.
@@ -97,10 +97,10 @@ def lab [project?: string] {
         (do $pane 'Ryzen 5 4600G (6C)' 'lab-ryzen5-4600g-6procs' $ps)
     ] | str join "\n"
     let bottom = [
-        (do $pane 'Threadripper 3970X (32C)' 'lab-threadripper-32procs' $ps)
+        (do $pane 'Threadripper 3970X (32C)' 'lab-threadripper-32procs' ($ps | str replace '--threads=auto' '--threads=32'))
         (do $pane 'Core i7-1165G7 (4C)' 'my-laptop' $ps)
         (do $pane 'Core i7-9700K #2 (8C)' 'lab-i7-9700k-2-8procs' $ps)
-        (do $pane 'Ryzen 7 5700X (8C)' 'desktop-home' $ps)
+        '            pane name="btm" command="btm"'
     ] | str join "\n"
 
     let layout = $'layout {

@@ -5,6 +5,7 @@ return {
 	opts = function()
 		local gen_ai_spec = require("mini.extra").gen_ai_spec
 		local spec_ts = require("mini.ai").gen_spec.treesitter
+		local spec_argument = require("mini.ai").gen_spec.argument
 
 		return {
 			mappings = {
@@ -14,6 +15,9 @@ return {
 				inside_last = "",
 			},
 			custom_textobjects = {
+				a = function()
+					return spec_argument({ separator = vim.bo.filetype == "julia" and "[,;]" or "," })
+				end,
 				A = spec_ts({ a = "@attribute.outer", i = "@attribute.inner" }),
 				B = gen_ai_spec.buffer(),
 				D = gen_ai_spec.diagnostic(),

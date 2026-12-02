@@ -26,7 +26,8 @@ vim.g.maplocalleader = " "
 
 vim.keymap.set("i", "<M-s>", "<C-o>^", { desc = "Move to first non-blank character" })
 vim.keymap.set("i", "<M-e>", "<End>", { desc = "Move to end of line" })
-vim.keymap.set("i", "<M-o>", "<C-g>u<C-o>o", { desc = "Open line below" })
+-- <CR> rather than <C-o>o so endwise sees the newline.
+vim.keymap.set("i", "<M-o>", "<C-g>u<End><CR>", { desc = "Open line below" })
 vim.keymap.set("n", "<M-m>", "`", { desc = "Jump to mark line" })
 vim.keymap.set("n", "<C-h>", "<C-w>h", { desc = "Move to left window" })
 vim.keymap.set("n", "<C-j>", "<C-w>j", { desc = "Move to lower window" })
