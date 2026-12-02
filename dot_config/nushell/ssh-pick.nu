@@ -1,9 +1,9 @@
 # Pick a tailnet host with fzf and SSH into it.
-# Users and keys for each host come from ~/.config/ssh/config.
+# Users and keys for each host come from ~/.ssh/config.
 def ssh-pick [] {
     # Concrete host names from `Host` lines; wildcard patterns and github.com are not login targets.
     let hosts = (
-        open --raw ~/.config/ssh/config
+        open --raw ~/.ssh/config
         | lines
         | str trim
         | where $it starts-with 'Host '

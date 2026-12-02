@@ -1,0 +1,34 @@
+Host nixos
+    HostName nixos.tail5947dd.ts.net
+    User cotrin
+    IdentitiesOnly yes
+    IdentityFile ~/.config/ssh/keys/nixos.pub
+
+Host lab-i7-9700k-8procs lab-i7-9700k-2-8procs lab-ryzen5-3600-6procs lab-ryzen5-4600g-6procs
+    User comb
+
+Host lab-i9-8procs
+    User pled_dcs
+
+Host lab-threadripper-32procs
+    User minol
+
+Host my-laptop
+    User gummy
+
+Host desktop-home
+    User gummy
+
+Host lab-i7-9700k-8procs lab-i7-9700k-2-8procs lab-i9-8procs lab-ryzen5-3600-6procs lab-ryzen5-4600g-6procs lab-threadripper-32procs my-laptop desktop-home
+    IdentitiesOnly yes
+    IdentityFile ~/.config/ssh/keys/%n.pub
+
+Host github.com
+    User git
+    IdentitiesOnly yes
+    IdentityFile ~/.config/ssh/keys/github.pub
+
+# Keep idle sessions alive through Tailscale/NAT.
+Host *
+    ServerAliveInterval 20
+    ServerAliveCountMax 3
