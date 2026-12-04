@@ -21,6 +21,12 @@ Host desktop-home
     User gummy
     HostKeyAlias desktop-ddv5csr
 
+Host desktop-lab
+    HostName desktop-lab.tail5947dd.ts.net
+    User minol
+    IdentitiesOnly yes
+    IdentityFile ~/.config/ssh/keys/desktop-lab.pub
+
 Host lab-i7-9700k-8procs lab-i7-9700k-2-8procs lab-i9-8procs lab-ryzen5-3600-6procs lab-ryzen5-4600g-6procs lab-threadripper-32procs my-laptop desktop-home
     IdentitiesOnly yes
     IdentityFile ~/.config/ssh/keys/%n.pub
