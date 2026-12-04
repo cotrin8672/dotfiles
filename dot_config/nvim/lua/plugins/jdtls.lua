@@ -2,12 +2,6 @@ return {
 	"mfussenegger/nvim-jdtls",
 	ft = { "java", "kotlin" },
 	dependencies = {
-		{
-			"cotrin8672/mc-dev-lsp",
-			name = "mcdev-nvim",
-			version = false,
-			branch = "main",
-		},
 		"neovim/nvim-lspconfig",
 		"cotrin8672/kross.nvim",
 	},
@@ -66,28 +60,6 @@ return {
 			return choices
 		end
 
-		local function mcdev_navigation(bufnr, method)
-			require("mcdev.navigation")[method](bufnr, nil, function(locations, err, raw_locations)
-				if err then
-					vim.notify(tostring(err), vim.log.levels.WARN)
-				elseif not locations or #locations == 0 then
-					local unresolved = raw_locations and raw_locations[1]
-					vim.notify(
-						unresolved and unresolved.resolutionMessage or "mcdev: no " .. method .. " found",
-						vim.log.levels.INFO
-					)
-				elseif method == "definition" and #locations == 1 then
-					vim.lsp.util.show_document(locations[1], "utf-16", { focus = true })
-				else
-					vim.fn.setqflist({}, " ", {
-						title = "mcdev " .. method,
-						items = vim.lsp.util.locations_to_items(locations, "utf-16"),
-					})
-					vim.cmd.copen()
-				end
-			end)
-		end
-
 		local function start_or_attach(bufnr)
 			local filetype = vim.api.nvim_buf_is_valid(bufnr) and vim.bo[bufnr].filetype
 			if filetype ~= "java" and filetype ~= "kotlin" then
@@ -100,6 +72,9 @@ return {
 				or vim.bo[bufnr].buftype ~= ""
 				or not vim.startswith(vim.uri_from_bufnr(bufnr), "file://")
 			then
+				return
+			end
+			if require("config.mcdev").root(bufnr) then
 				return
 			end
 			local root_dir = require("jdtls.setup").find_root(root_markers, source)
@@ -150,21 +125,6 @@ return {
 						kross.attach(client)
 					end
 				end,
-				on_attach = function(_, attached_bufnr)
-					vim.schedule(function()
-						if vim.api.nvim_buf_is_valid(attached_bufnr) then
-							require("mcdev.attach").setup(attached_bufnr)
-							for key, method in pairs({ ["<leader>md"] = "definition", ["<leader>mr"] = "references" }) do
-								vim.keymap.set("n", key, function()
-									mcdev_navigation(attached_bufnr, method)
-								end, { buffer = attached_bufnr, desc = "MC " .. method })
-							end
-							vim.keymap.set("n", "<leader>mh", function()
-								require("mcdev.hover").show(attached_bufnr)
-							end, { buffer = attached_bufnr, desc = "MC hover" })
-						end
-					end)
-				end,
 				settings = {
 					java = {
 						signatureHelp = { enabled = true },
@@ -179,13 +139,11 @@ return {
 				},
 			}
 
-			if require("mcdev.jdtls").extend_config(config) then
-				if filetype == "kotlin" then
-					-- Start the workspace without JDTLS's Java document hooks or implicit save.
-					vim.lsp.start(config, { bufnr = bufnr, attach = false })
-				else
-					jdtls.start_or_attach(config, nil, { bufnr = bufnr })
-				end
+			if filetype == "kotlin" then
+				-- Start the workspace without JDTLS's Java document hooks or implicit save.
+				vim.lsp.start(config, { bufnr = bufnr, attach = false })
+			else
+				jdtls.start_or_attach(config, nil, { bufnr = bufnr })
 			end
 		end
 

@@ -68,19 +68,22 @@ return {
 				if client and client:supports_method("textDocument/inlayHint", bufnr) then
 					vim.lsp.inlay_hint.enable(true, { bufnr = bufnr })
 				end
-				local map = function(lhs, rhs)
+				local function use_kross()
+				return vim.bo[bufnr].filetype == "java" and #vim.lsp.get_clients({ bufnr = bufnr, name = "jdtls" }) > 0
+			end
+			local map = function(lhs, rhs)
 					vim.keymap.set("n", lhs, rhs, { buffer = bufnr, silent = true })
 				end
 
 				map("gd", function()
-					if vim.bo[bufnr].filetype == "java" then
+					if use_kross() then
 						require("kross").definition()
 					else
 						vim.lsp.buf.definition()
 					end
 				end)
 				map("gr", function()
-					if vim.bo[bufnr].filetype == "java" then
+					if use_kross() then
 						local kross = require("kross")
 						if kross.references then
 							return kross.references()
@@ -99,7 +102,7 @@ return {
 							vim.api.nvim_feedkeys(command, "n", false)
 						end
 					end
-					if vim.bo[bufnr].filetype == "java" then
+					if use_kross() then
 						local kross = require("kross")
 						if kross.rename then
 							return kross.rename(nil, { fallback = incremental_rename })

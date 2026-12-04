@@ -16,7 +16,7 @@ for _, plugin in ipairs({
 }) do
 	vim.opt.rtp:append(lazy .. "/" .. plugin)
 end
-vim.opt.rtp:append(lazy .. "/mcdev-nvim/mcdev-nvim")
+vim.opt.rtp:append(vim.env.MCDEV_TEST_RTP or lazy .. "/mcdev-nvim/mcdev-nvim")
 vim.g.mapleader = " "
 local function spec(name)
 	return dofile(config .. "/lua/plugins/" .. name .. ".lua")
@@ -140,7 +140,13 @@ assert(task, discovery_error or "Overseer must discover and validate the Gradle 
 task:dispose(true)
 
 local mcdev_spec = spec("mc-dev")
-require("mcdev.config").setup(mcdev_spec.opts({ dir = lazy .. "/mcdev-nvim" }))
+local mcdev_options = mcdev_spec.opts({ dir = lazy .. "/mcdev-nvim" })
+assert(mcdev_spec.branch == "main" and type(mcdev_spec.build) == "function")
+assert(mcdev_options.companion.cmd[1]:find("mcdev-companion", 1, true) and mcdev_options.jdtls == nil)
+-- Supply an executable so the fake RPC tests registration without building a companion.
+mcdev_options.companion.cmd[1] = vim.v.progpath
+mcdev_options.ktlsp.cmd[1] = vim.v.progpath
+require("mcdev.config").setup(mcdev_options)
 assert(require("mcdev.config").options.navigation.enable == false)
 spec("kross").config(nil, spec("kross").opts)
 
@@ -193,7 +199,7 @@ vim.lsp.rpc.start = function(_, dispatchers)
 	}
 end
 vim.api.nvim_set_current_buf(kotlin)
-assert(vim.tbl_contains(spec("jdtls").ft, "kotlin"), "Kotlin must load JDTLS and its MC/kross dependencies")
+assert(vim.tbl_contains(spec("jdtls").ft, "kotlin"), "Ordinary Kotlin must load JDTLS for kross")
 spec("jdtls").config()
 vim.api.nvim_exec_autocmds("FileType", { buffer = kotlin })
 assert(#starts == 1, "Kotlin must start one workspace, including repeated events before initialization")
@@ -210,17 +216,15 @@ for _, scratch in ipairs({ vim.api.nvim_create_buf(true, false), vim.api.nvim_cr
 end
 vim.api.nvim_set_current_buf(kotlin)
 assert(vim.fn.filereadable(vim.api.nvim_buf_get_name(kotlin)) == 0, "Kotlin startup must not save the buffer")
-assert(
-	require("mcdev.protocol").active_jdtls_client(kotlin) == workspace,
-	"MC requests must find the detached workspace"
-)
 local initialization = starts[1].initialize.initializationOptions
 assert(workspace.config.settings.java.signatureHelp.enabled)
 assert(
 	initialization.extendedClientCapabilities.classFileContentsSupport,
 	"Later Java buffers need decompilation support"
 )
-assert(vim.tbl_contains(initialization.bundles, require("mcdev.jdtls").resolve_extension_jar()))
+assert(not vim.iter(initialization.bundles):any(function(jar)
+	return jar:find("io.github.mcdev.jdtls", 1, true) ~= nil
+end), "Ordinary JDTLS must not load the old MC bundle")
 for _, jar in ipairs(require("kross").bundles()) do
 	assert(vim.tbl_contains(initialization.bundles, jar))
 end
@@ -261,6 +265,63 @@ for _, notification in ipairs(starts[1].notifications) do
 		assert(notification.params.textDocument.languageId == "java", "Only Java documents may be sent to JDTLS")
 	end
 end
+local mod_root = fixture .. "/external mod"
+local mod_module = mod_root .. "/common"
+local mod_file = mod_module .. "/src/main/java/example/ExampleMixin.java"
+vim.fn.mkdir(vim.fs.dirname(mod_file), "p")
+vim.fn.mkdir(mod_module .. "/src/main/kotlin/example", "p")
+vim.fn.writefile({ 'rootProject.name = "external-mod"' }, mod_root .. "/settings.gradle.kts")
+vim.fn.writefile({ 'plugins { id("fabric-loom") }' }, mod_module .. "/build.gradle.kts")
+vim.fn.writefile({ "package example;", "class ExampleMixin {}" }, mod_file)
+local function open_mod(file, filetype)
+	local bufnr = vim.fn.bufadd(file)
+	vim.fn.bufload(bufnr)
+	vim.api.nvim_set_current_buf(bufnr)
+	vim.bo[bufnr].filetype = filetype
+	return bufnr
+end
+local mod_java = open_mod(mod_file, "java")
+assert(require("config.mcdev").root(mod_java) == mod_root, "A module marker must select the enclosing Gradle workspace")
+assert(require("config.mcdev").root(java) == nil, "Ordinary Gradle projects keep their existing LSP")
+mcdev_spec.config({ dir = lazy .. "/mcdev-nvim" }, mcdev_options)
+assert(vim.wait(1000, function()
+	return #vim.lsp.get_clients({ bufnr = mod_java, name = "ktlsp" }) == 1
+end), "Opening a mod must attach ktlsp")
+local host = vim.lsp.get_clients({ bufnr = mod_java, name = "ktlsp" })[1]
+local provider = starts[2].initialize.initializationOptions.analysisProviders["mcdev.mixin"]
+assert(provider.enabled and #provider.executeCommands == 11)
+assert(vim.deep_equal(provider.command, { vim.v.progpath }))
+assert(#vim.lsp.get_clients({ bufnr = mod_java, name = "jdtls" }) == 0, "JDTLS must leave Minecraft Java to ktlsp")
+local mod_kt = open_mod(mod_module .. "/src/main/kotlin/example/Example.kt", "kotlin")
+assert(vim.wait(1000, function()
+	return host.attached_buffers[mod_kt]
+end), "The same ktlsp workspace must attach Minecraft Kotlin")
+assert(#starts == 2, "Opening both languages in a mod must start only one ktlsp")
+local mod_maps = {}
+for _, map in ipairs(vim.api.nvim_buf_get_keymap(mod_java, "n")) do
+	mod_maps[map.lhs] = map
+end
+assert(mod_maps[" md"] and mod_maps[" mr"] and mod_maps[" mh"])
+vim.api.nvim_set_current_buf(mod_java)
+vim.api.nvim_buf_set_lines(mod_java, 0, -1, false, { "// 日本語 foo" })
+local navigation = require("mcdev.navigation")
+local definition, references = navigation.definition, navigation.references
+local mod_location = {
+	uri = vim.uri_from_bufnr(mod_java),
+	range = { start = { line = 0, character = 7 }, ["end"] = { line = 0, character = 10 } },
+}
+local function resolved_mod_location(bufnr, _, callback)
+	assert(bufnr == mod_java)
+	callback({ mod_location }, nil, nil, "utf-16")
+end
+navigation.definition, navigation.references = resolved_mod_location, resolved_mod_location
+mod_maps[" md"].callback()
+assert(vim.api.nvim_win_get_cursor(0)[2] == 13, "MC definition must decode UTF-16 positions")
+mod_maps[" mr"].callback()
+assert(vim.fn.getqflist()[1].col == 14, "MC references must convert UTF-16 to byte columns")
+vim.cmd.cclose()
+navigation.definition, navigation.references = definition, references
+host:stop(true)
 workspace:stop(true)
 assert(vim.wait(1000, function()
 	return vim.lsp.get_client_by_id(workspace.id) == nil
@@ -286,11 +347,6 @@ package.loaded.jdtls = {
 package.loaded["jdtls.setup"] = {
 	find_root = function()
 		return project
-	end,
-}
-package.loaded["mcdev.jdtls"] = {
-	extend_config = function()
-		return true
 	end,
 }
 vim.api.nvim_set_current_buf(java)
@@ -349,7 +405,6 @@ sent_handler(completion_failure, nil, context)
 assert(completion_error == completion_failure and completion_result == nil and completion_context == context)
 
 vim.api.nvim_exec_autocmds("LspAttach", { buffer = java, data = { client_id = 1001 } })
-attached_config.on_attach(fake_jdtls, java)
 vim.wait(20, function()
 	return false
 end)
@@ -359,7 +414,7 @@ local maps = {}
 for _, map in ipairs(vim.api.nvim_buf_get_keymap(java, "n")) do
 	maps[map.lhs] = map
 end
-assert(maps.gd and maps.gr and maps[" md"] and maps[" mr"] and maps[" mh"])
+assert(maps.gd and maps.gr and not maps[" md"])
 assert(maps.gd.desc ~= "Mcdev go to definition" and maps.gr.desc ~= "Mcdev find references")
 local normal_calls, kotlin_source_calls = 0, 0
 vim.lsp.buf.definition = function()
@@ -425,28 +480,7 @@ maps[" rn"].callback()
 assert(commands[3] == ":IncRename field", "Non-Java rename retains IncRename")
 vim.bo[java].filetype = "java"
 vim.api.nvim_feedkeys, kross.rename = feedkeys, kross_rename
-local mc_calls = 0
-vim.api.nvim_buf_set_lines(java, 0, -1, false, { "// 日本語 foo" })
-local mc_location = {
-	uri = vim.uri_from_bufnr(java),
-	range = { start = { line = 0, character = 7 }, ["end"] = { line = 0, character = 10 } },
-}
-require("mcdev.navigation").definition = function(bufnr, _, cb)
-	assert(bufnr == java)
-	mc_calls = mc_calls + 1
-	cb({ mc_location })
-end
-maps[" md"].callback()
-assert(mc_calls == 1 and vim.api.nvim_win_get_cursor(0)[2] == 13, "MC definition must decode UTF-16 positions")
-require("mcdev.navigation").references = function(bufnr, _, cb)
-	assert(bufnr == java)
-	cb({ mc_location })
-end
-maps[" mr"].callback()
-assert(vim.fn.getqflist()[1].col == 14, "MC references must convert UTF-16 to quickfix byte columns")
-vim.cmd.cclose()
-
-mcdev_spec.config({ dir = lazy .. "/mcdev-nvim" }, mcdev_spec.opts({ dir = lazy .. "/mcdev-nvim" }))
+-- Legacy Java navigation is still usable after starting a mod in the same editor.
 local diagnostics = require("mcdev.diagnostics")
 local fetch, fetch_count, invalid_selector = diagnostics.fetch, 0, true
 diagnostics.fetch = function(bufnr, _, callback)
@@ -479,36 +513,28 @@ assert(
 )
 diagnostics.stop()
 diagnostics.fetch = fetch
-local resolve_calls = 0
-fake_jdtls.offset_encoding = "utf-16"
-fake_jdtls.request = function(_, method, action, callback, bufnr)
-	assert(method == "codeAction/resolve" and bufnr == java and action.kind == "source.organizeImports")
-	resolve_calls = resolve_calls + 1
-	callback(nil, {
-		edit = {
-			changes = {
-				[vim.uri_from_bufnr(java)] = {
-					{
-						range = { start = { line = 0, character = 0 }, ["end"] = { line = 0, character = 0 } },
-						newText = "import example.Type;\n",
-					},
-				},
-			},
-		},
-	})
-end
-require("mcdev.code_action").apply({ kind = "source.organizeImports", data = { pid = "0", rid = "0" } }, java)
-assert(resolve_calls == 1 and vim.api.nvim_buf_get_lines(java, 0, 1, false)[1] == "import example.Type;")
-require("mcdev.code_action").apply({ edit = { changes = {} } }, java)
-assert(resolve_calls == 1, "Already resolved MC actions must apply without another resolve")
-
 local kotlin_plugin = require("kotlin")
-local kotlin_setup, kotlin_opts = kotlin_plugin.setup
+local kotlin_setup, kotlin_start, kotlin_opts = kotlin_plugin.setup, kotlin_plugin.setup_kotlin_lsp
+local ordinary_kotlin_starts = 0
 kotlin_plugin.setup = function(opts)
 	kotlin_opts = opts
 end
-spec("kotlin").config()
+kotlin_plugin.setup_kotlin_lsp = function()
+	ordinary_kotlin_starts = ordinary_kotlin_starts + 1
+end
+local kotlin_spec = spec("kotlin")
+kotlin_spec.init()
+kotlin_spec.config()
 kotlin_plugin.setup = kotlin_setup
+vim.api.nvim_exec_autocmds("BufNewFile", { buffer = mod_kt })
+assert(vim.b[mod_kt].disable_kotlin_lsp == true)
+vim.api.nvim_set_current_buf(mod_kt)
+kotlin_plugin.setup_kotlin_lsp(kotlin_opts)
+assert(ordinary_kotlin_starts == 0, "Minecraft Kotlin must not start a second LSP")
+vim.api.nvim_set_current_buf(kotlin)
+kotlin_plugin.setup_kotlin_lsp(kotlin_opts)
+assert(ordinary_kotlin_starts == 1, "Ordinary Kotlin must still start its own server")
+kotlin_plugin.setup_kotlin_lsp = kotlin_start
 vim.env.MASON = vim.fn.stdpath("data") .. "/mason"
 vim.api.nvim_set_current_buf(kotlin)
 kotlin_plugin.setup_kotlin_lsp(kotlin_opts)
@@ -614,5 +640,5 @@ for _, file in ipairs(vim.fn.glob(config .. "/**/*.lua", false, true)) do
 	assert(loadfile(file))
 end
 print(
-	"PASS: Kotlin-first JDTLS/MC/kross startup and reuse, Kotlin-only attachment, Java full-document sync, unsaved Mixin diagnostic updates, Java completion refetch and error forwarding, Java Tree-sitter ownership and synchronous four-space save formatting, import selection/cancel/RPC errors, action routing, package templates, save/lint order, Gradle task + quickfix, navigation ownership, no save-time build, Kotlin query"
+	"PASS: Rust MC workspace and companion registration, ordinary Kotlin-first JDTLS/kross reuse, Kotlin-only attachment, Java full-document sync, unsaved Mixin diagnostic updates, Java completion refetch and error forwarding, Java Tree-sitter ownership and synchronous four-space save formatting, import selection/cancel/RPC errors, action routing, package templates, save/lint order, Gradle task + quickfix, navigation ownership, no save-time build, Kotlin query"
 )

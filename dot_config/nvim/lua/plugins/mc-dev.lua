@@ -1,43 +1,65 @@
-local function latest_mcdev_jdtls_jar(root)
-	local base = root .. "/mcdev-jdtls-extension/build/libs"
-	local jars = vim.fn.glob(base .. "/io.github.mcdev.jdtls-*.jar", false, true)
+local windows = vim.fn.has("win32") == 1
+local suffix = windows and ".exe" or ""
 
-	table.sort(jars, function(a, b)
-		local function version(path)
-			local major, minor, patch = path:match("io%.github%.mcdev%.jdtls%-(%d+)%.(%d+)%.(%d+)%.jar$")
-			return tonumber(major) or -1, tonumber(minor) or -1, tonumber(patch) or -1, vim.fn.getftime(path)
+local function mcdev_navigation(bufnr, method)
+	require("mcdev.navigation")[method](bufnr, nil, function(locations, err, raw_locations, encoding)
+		if err then
+			vim.notify(tostring(err), vim.log.levels.WARN)
+		elseif not locations or #locations == 0 then
+			local unresolved = raw_locations and raw_locations[1]
+			vim.notify(
+				unresolved and unresolved.resolutionMessage or "mcdev: no " .. method .. " found",
+				vim.log.levels.INFO
+			)
+		elseif method == "definition" and #locations == 1 then
+			vim.lsp.util.show_document(locations[1], encoding or "utf-16", { focus = true })
+		else
+			vim.fn.setqflist({}, " ", {
+				title = "mcdev " .. method,
+				items = vim.lsp.util.locations_to_items(locations, encoding or "utf-16"),
+			})
+			vim.cmd.copen()
 		end
-
-		local a_major, a_minor, a_patch, a_time = version(a)
-		local b_major, b_minor, b_patch, b_time = version(b)
-		if a_major ~= b_major then
-			return a_major > b_major
-		end
-		if a_minor ~= b_minor then
-			return a_minor > b_minor
-		end
-		if a_patch ~= b_patch then
-			return a_patch > b_patch
-		end
-		return a_time > b_time
 	end)
-
-	return jars[1]
 end
 
 return {
 	"cotrin8672/mc-dev-lsp",
 	name = "mcdev-nvim",
-	event = "VeryLazy",
+	ft = { "java", "kotlin" },
 	version = false,
 	branch = "main",
-	build = "gradle :mcdev-jdtls-extension:jar --no-daemon",
+	build = function(plugin)
+		local rustup_cargo = vim.fs.joinpath(vim.fn.expand("~"), ".cargo", "bin", "cargo" .. suffix)
+		local cargo = vim.fn.executable(rustup_cargo) == 1 and rustup_cargo or "cargo"
+		local process = vim.system({
+			cargo,
+			"build",
+			"--release",
+			"--locked",
+			"--bin",
+			"mcdev-companion",
+			"--target-dir",
+			vim.fs.joinpath(plugin.dir, "target"),
+		}, { cwd = plugin.dir, text = true }):wait()
+		if process.code ~= 0 then
+			error(process.stderr)
+		end
+	end,
 	init = function(plugin)
 		vim.opt.rtp:prepend(plugin.dir .. "/mcdev-nvim")
 	end,
 	opts = function(plugin)
+		local installed = vim.fs.joinpath(vim.fn.stdpath("data"), "mcdev", "bin", "ktlsp" .. suffix)
+		local host = vim.env.KTLSP_BIN or (vim.fn.executable(installed) == 1 and installed or "ktlsp" .. suffix)
 		return {
-			-- JDTLS/kross own gd/gr/K; MC-specific navigation is mapped in jdtls.lua.
+			ktlsp = { cmd = { host } },
+			companion = {
+				cmd = {
+					vim.env.MCDEV_COMPANION_BIN
+						or vim.fs.joinpath(plugin.dir, "target", "release", "mcdev-companion" .. suffix),
+				},
+			},
 			navigation = { enable = false },
 			code_action = { enable = true },
 			diagnostics = {
@@ -46,9 +68,6 @@ return {
 				debounce_ms = 500,
 				insert_mode = true,
 			},
-			jdtls = {
-				extension_jar = latest_mcdev_jdtls_jar(plugin.dir),
-			},
 			insert = {
 				at_target = "smart",
 				mixin_class_import = true,
@@ -56,36 +75,52 @@ return {
 			},
 		}
 	end,
-	config = function(plugin, opts)
-		vim.opt.rtp:prepend(plugin.dir .. "/mcdev-nvim")
-		require("mcdev").setup(opts)
-		local actions = require("mcdev.code_action")
-		local apply = actions.apply
-		-- MC's picker also lists JDTLS actions, which may need resolution before applying.
-		actions.apply = function(action, bufnr)
-			bufnr = bufnr or vim.api.nvim_get_current_buf()
-			if
-				action
-				and action.data
-				and not action.edit
-				and not action.command
-				and vim.bo[bufnr].filetype == "java"
-			then
-				local client = require("mcdev.protocol").active_jdtls_client(bufnr)
-				if not client then
-					vim.notify("JDTLS is not attached", vim.log.levels.WARN)
-					return
-				end
-				client:request("codeAction/resolve", action, function(err, resolved)
-					if err then
-						vim.notify(err.message, vim.log.levels.ERROR)
-					else
-						apply(resolved, bufnr)
-					end
-				end, bufnr)
-			else
-				apply(action, bufnr)
+	config = function(_, opts)
+		local mcdev = require("mcdev")
+		mcdev.setup(opts)
+		local function start(bufnr)
+			local filetype = vim.bo[bufnr].filetype
+			if filetype ~= "java" and filetype ~= "kotlin" then
+				return
 			end
+			local root = require("config.mcdev").root(bufnr)
+			if not root then
+				return
+			end
+			if vim.fn.executable(opts.companion.cmd[1]) ~= 1 then
+				vim.notify_once("mcdev: run :Lazy build mcdev-nvim to build the Rust companion", vim.log.levels.ERROR)
+				return
+			end
+			local capabilities = vim.lsp.protocol.make_client_capabilities()
+			-- Blink loads mcdev as a dependency, so loading Blink is deferred until after setup.
+			if type(package.loaded["blink.cmp"]) == "table" then
+				capabilities = require("blink.cmp").get_lsp_capabilities(capabilities)
+			end
+			vim.api.nvim_buf_call(bufnr, function()
+				mcdev.ktlsp.start_or_attach({
+					root_dir = root,
+					capabilities = capabilities,
+					on_attach = function(_, attached)
+						mcdev.attach.setup(attached)
+						for key, method in pairs({ ["<leader>md"] = "definition", ["<leader>mr"] = "references" }) do
+							vim.keymap.set("n", key, function()
+								mcdev_navigation(attached, method)
+							end, { buffer = attached, desc = "MC " .. method })
+						end
+						vim.keymap.set("n", "<leader>mh", function()
+							mcdev.hover.show(attached)
+						end, { buffer = attached, desc = "MC hover" })
+					end,
+				})
+			end)
 		end
+		vim.api.nvim_create_autocmd("FileType", {
+			group = vim.api.nvim_create_augroup("McdevKtlspAttach", { clear = true }),
+			pattern = { "java", "kotlin" },
+			callback = function(event)
+				start(event.buf)
+			end,
+		})
+		start(vim.api.nvim_get_current_buf())
 	end,
 }
