@@ -62,7 +62,7 @@ return {
 		return {
 			backends = {
 				julia = require("replise.backends.julia").new({
-					cmd = { "mise", "exec", "--", "julia" },
+					cmd = { "julia" },
 					instantiate = "on_change",
 					revise = true,
 					prescript = "using Pkg", -- Add startup code here; runs once per REPL.
