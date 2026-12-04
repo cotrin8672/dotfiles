@@ -1,5 +1,6 @@
 Host nixos
     HostName nixos.tail5947dd.ts.net
+    HostKeyAlias nixos
     User cotrin
     IdentitiesOnly yes
     IdentityFile ~/.config/ssh/keys/nixos.pub
@@ -18,6 +19,7 @@ Host my-laptop
 
 Host desktop-home
     User gummy
+    HostKeyAlias desktop-ddv5csr
 
 Host lab-i7-9700k-8procs lab-i7-9700k-2-8procs lab-i9-8procs lab-ryzen5-3600-6procs lab-ryzen5-4600g-6procs lab-threadripper-32procs my-laptop desktop-home
     IdentitiesOnly yes
