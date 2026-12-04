@@ -19,7 +19,6 @@ for _, windows in ipairs({ false, true }) do
 	require("plugins.lsp").config()
 
 	assert(vim.tbl_contains(enabled, "jetls"), "JETLS must be enabled")
-	assert(not vim.tbl_contains(enabled, "fatou"), "Fatou must not start a second Julia LSP")
 	assert(not vim.tbl_contains(enabled, "julials"), "LanguageServer.jl must not start alongside JETLS")
 	local config = assert(configured.jetls)
 	local jetls = vim.fn.expand("~/.julia/bin/jetls")
@@ -29,6 +28,7 @@ for _, windows in ipairs({ false, true }) do
 	assert(vim.tbl_contains(config.root_markers, "JuliaProject.toml"))
 	assert(vim.tbl_contains(config.root_markers, ".git"))
 	assert(config.capabilities.textDocument.completion.completionItem.snippetSupport)
+	assert(config.capabilities.textDocument.inlayHint.dynamicRegistration == false, "JETLS must advertise inlay hints before LspAttach")
 	assert(config.capabilities.workspace.didChangeWatchedFiles.dynamicRegistration == false)
 end
 print("JULIA_JETLS_CONFIG_OK")

@@ -156,9 +156,13 @@ return {
 				or { jetls, "serve" },
 			filetypes = { "julia" },
 			root_markers = { "Project.toml", "JuliaProject.toml", ".git" },
-			-- Keep Julia LSP enabled without watching files on SMB shares.
 			capabilities = vim.tbl_deep_extend("force", capabilities, {
+				textDocument = {
+					-- Advertise inlay hints at initialize, before our LspAttach check.
+					inlayHint = { dynamicRegistration = false },
+				},
 				workspace = {
+					-- Keep Julia LSP enabled without watching files on SMB shares.
 					didChangeWatchedFiles = { dynamicRegistration = false },
 				},
 			}),
