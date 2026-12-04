@@ -44,7 +44,6 @@ assert(vim.api.nvim_buf_get_lines(kotlin, 0, 1, false)[1] == "package example")
 local existing = buffer("/src/main/java/example/Existing.java", "java", { "", "// existing content" })
 assert(vim.api.nvim_buf_get_lines(existing, 0, 1, false)[1] == "")
 
-package.loaded["config.matlab.toolchain"] = { clang_include_flag = function() end }
 spec("nvim-lint").config()
 local lint = require("lint")
 assert(lint.linters_by_ft.java == nil)

@@ -34,7 +34,6 @@ return {
 		},
 		opts = function()
 			local ensure_installed = {
-				"clangd",
 				"lua_ls",
 				"bashls",
 				"jsonls",
@@ -60,6 +59,7 @@ return {
 						"kotlin_lsp",
 						-- nvim-jdtls starts JDTLS with the mcdev bundle and project workspace.
 						"jdtls",
+						"clangd",
 					},
 				},
 			}
@@ -73,7 +73,6 @@ return {
 		},
 		opts = {
 			ensure_installed = {
-				"clang-format",
 				"jdtls",
 				"kotlin-lsp",
 				"google-java-format",

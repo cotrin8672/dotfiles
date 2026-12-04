@@ -178,13 +178,6 @@ return {
 			},
 		})
 
-		local matlab_include = require("config.matlab.toolchain").clang_include_flag()
-		vim.lsp.config("clangd", {
-			capabilities = capabilities,
-			cmd = { "clangd", "--background-index", "--header-insertion=never" },
-			init_options = matlab_include and { fallbackFlags = { matlab_include } } or nil,
-		})
-
 		vim.lsp.config("rust_analyzer", {
 			capabilities = capabilities,
 			settings = require("config.rust.lsp"),
@@ -204,7 +197,6 @@ return {
 
 		local servers = {
 			"bashls",
-			"clangd",
 			"cssls",
 			"html",
 			"jetls",

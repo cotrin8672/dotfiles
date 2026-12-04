@@ -12,8 +12,6 @@ return {
 			},
 		},
 		formatters_by_ft = {
-			c = { "clang_format" },
-			cpp = { "clang_format" },
 			java = { "google-java-format" },
 			julia = { "runic", lsp_format = "never" },
 			lua = { "stylua" },
