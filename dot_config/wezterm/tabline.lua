@@ -3,7 +3,6 @@ local tabline = wezterm.plugin.require("https://github.com/michaelbrusegard/tabl
 
 local M = {}
 local process_icon_overrides = {
-	[".*codex"] = { wezterm.nerdfonts.md_robot, color = { fg = "#7dcfff" } },
 	[".*claude"] = { wezterm.nerdfonts.md_brain, color = { fg = "#e0af68" } },
 	[".*nvim"] = { wezterm.nerdfonts.custom_neovim, color = { fg = "#9ece6a" } },
 }

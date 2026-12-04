@@ -152,15 +152,6 @@
 | `<C-a>` | `n/x` | `dial.nvim` increment | `dot_config/nvim/lua/plugins/dial.lua` |
 | `<C-x>` | `n/x` | `dial.nvim` decrement | `dot_config/nvim/lua/plugins/dial.lua` |
 
-### AI・Codex
-
-| Key | Mode | Action | Source |
-|---|---|---|---|
-| `<leader>ac` | `n` | Codex トグル | `dot_config/nvim/lua/plugins/codex.lua` |
-| `<leader>af` | `n` | Codex にフォーカス | `dot_config/nvim/lua/plugins/codex.lua` |
-| `<leader>as` | `v` | 選択範囲を Codex へ送る | `dot_config/nvim/lua/plugins/codex.lua` |
-| `<leader>as` | `n` (`neo-tree`,`oil`) | 現在ファイルを Codex コンテキストへ追加 | `dot_config/nvim/lua/plugins/codex.lua` |
-
 ## Submode 一覧
 
 ### WINDOW submode
@@ -364,7 +355,6 @@
 - `dot_config/nvim/lua/plugins/accelerated-jk.lua`
 - `dot_config/nvim/lua/plugins/tabby.lua`
 - `dot_config/nvim/lua/plugins/bqf.lua`
-- `dot_config/nvim/lua/plugins/codex.lua`
 - `dot_config/nvim/lua/plugins/comment.lua`
 - `dot_config/nvim/lua/plugins/dial.lua`
 - `dot_config/nvim/lua/plugins/edgemotion.lua`
