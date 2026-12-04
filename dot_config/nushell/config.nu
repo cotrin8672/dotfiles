@@ -20,7 +20,32 @@
 use ($nu.default-config-dir | path join mise.nu)
 source ($nu.default-config-dir | path join prompt.nu)
 source ($nu.default-config-dir | path join zoxide.nu)
-alias cd = z
+
+# Use Nushell's directory completion; Windows UNC paths still bypass zoxide.
+def --env --wrapped cd-with-zoxide [...args: directory] {
+    if $nu.os-info.name == 'windows' and ($args | length) == 1 and ($args.0 =~ '^[\\/]{2}') {
+        cd ($args.0 | str replace -r '^[\\/]{3,}' '\\')
+    } else {
+        z ...$args
+    }
+}
+alias cd = cd-with-zoxide
+
+# zoxide cannot record UNC paths in its Windows directory history.
+if $nu.os-info.name == 'windows' {
+    $env.config.hooks.env_change.PWD = ($env.config.hooks.env_change.PWD | each {|hook|
+        if $hook.__zoxide_hook? == true {
+            $hook | merge {code: {|_, dir|
+                if not ($dir =~ '^[\\/]{2}') {
+                    ^zoxide add -- $dir
+                }
+            }}
+        } else {
+            $hook
+        }
+    })
+}
+
 source ($nu.config-path | path dirname | path join completion bat-completions.nu)
 source ($nu.config-path | path dirname | path join completion cargo-completions.nu)
 source ($nu.config-path | path dirname | path join completion curl-completions.nu)
