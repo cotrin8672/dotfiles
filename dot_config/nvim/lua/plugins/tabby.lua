@@ -4,6 +4,7 @@ local tabline_cache
 local tabline_columns
 local tabline_scrolloff
 local buffer_scroll = 0
+local is_windows = vim.fn.has("win32") == 1
 
 local function scrolloff()
 	return math.max(0, math.floor(vim.g.tabby_scrolloff or 8))
@@ -116,6 +117,32 @@ end
 
 local function is_tabby_buffer(bufnr)
 	return vim.bo[bufnr].buflisted and (vim.bo[bufnr].buftype == "" or is_jdtls_class_buffer(bufnr))
+end
+
+local function buffer_labels(bufs)
+	local labels, suffix_counts = {}, {}
+	for _, buf in ipairs(bufs) do
+		local path = vim.api.nvim_buf_get_name(buf.id)
+		if is_windows then
+			path = path:gsub("\\", "/")
+		end
+		labels[buf.id] = path
+		for start in path:gmatch("()[^/]+") do
+			local suffix = path:sub(start)
+			suffix_counts[suffix] = (suffix_counts[suffix] or 0) + 1
+		end
+	end
+	for id, path in pairs(labels) do
+		local label = path ~= "" and path or "[No Name]"
+		for start in path:gmatch("()[^/]+") do
+			local suffix = path:sub(start)
+			if suffix_counts[suffix] == 1 then
+				label = suffix
+			end
+		end
+		labels[id] = label
+	end
+	return labels
 end
 
 local function listed_tabby_buffers()
@@ -297,24 +324,24 @@ return vim.tbl_extend("force", M, {
 				if width < 10 then
 					head, tail, width = {}, {}, vim.o.columns
 				end
-				local buffers = line.bufs()
-					.filter(function(buf)
-						return is_tabby_buffer(buf.id)
-					end)
-					.foreach(function(buf)
-						local hl = buf.is_current() and theme.current or theme.inactive
-						local modified = buf.is_changed() and "● " or ""
-						return {
-							line.sep("", hl, theme.fill),
-							buffer_file_icon(buf.id, hl),
-							" ",
-							{ modified, hl = hl },
-							(buf.name():gsub("%%", "%%%%")),
-							line.sep("", hl, theme.fill),
-							hl = hl,
-							margin = "",
-						}
-					end)
+				local bufs = line.bufs().filter(function(buf)
+					return is_tabby_buffer(buf.id)
+				end)
+				local labels = buffer_labels(bufs.bufs)
+				local buffers = bufs.foreach(function(buf)
+					local hl = buf.is_current() and theme.current or theme.inactive
+					local modified = buf.is_changed() and "● " or ""
+					return {
+						line.sep("", hl, theme.fill),
+						buffer_file_icon(buf.id, hl),
+						" ",
+						{ modified, hl = hl },
+						(labels[buf.id]:gsub("%%", "%%%%")),
+						line.sep("", hl, theme.fill),
+						hl = hl,
+						margin = "",
+					}
+				end)
 				return {
 					head,
 					line.spacer(),
@@ -323,11 +350,6 @@ return vim.tbl_extend("force", M, {
 					hl = theme.fill,
 				}
 			end,
-			option = {
-				buf_name = {
-					mode = "unique",
-				},
-			},
 		})
 		_G.TabbyRenderCached = render_tabline
 		vim.o.tabline = "%!v:lua.TabbyRenderCached()"
