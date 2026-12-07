@@ -18,6 +18,7 @@ Host my-laptop
     User gummy
 
 Host desktop-home
+    HostName desktop-home.tail5947dd.ts.net
     User gummy
     HostKeyAlias desktop-ddv5csr
 
