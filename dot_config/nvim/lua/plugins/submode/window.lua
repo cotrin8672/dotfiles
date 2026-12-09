@@ -1,5 +1,6 @@
 return function(sm)
 	local submode_color = "#7DAEA3"
+	local smart_splits = vim.fn.exists(":SmartResizeLeft") == 2
 
 	local window_sm = sm.build_submode({
 		name = "WINDOW",
@@ -7,14 +8,14 @@ return function(sm)
 		color = submode_color,
 		timeoutlen = vim.o.timeoutlen,
 	}, {
-		{ "h", "<Cmd>vertical resize -1<CR>" },
-		{ "j", "<Cmd>resize +1<CR>" },
-		{ "k", "<Cmd>resize -1<CR>" },
-		{ "l", "<Cmd>vertical resize +1<CR>" },
-		{ "<M-h>", "<Cmd>wincmd h<CR>" },
-		{ "<M-j>", "<Cmd>wincmd j<CR>" },
-		{ "<M-k>", "<Cmd>wincmd k<CR>" },
-		{ "<M-l>", "<Cmd>wincmd l<CR>" },
+		{ "h", smart_splits and "<Cmd>SmartResizeLeft<CR>" or "<Cmd>vertical resize -1<CR>" },
+		{ "j", smart_splits and "<Cmd>SmartResizeDown<CR>" or "<Cmd>resize +1<CR>" },
+		{ "k", smart_splits and "<Cmd>SmartResizeUp<CR>" or "<Cmd>resize -1<CR>" },
+		{ "l", smart_splits and "<Cmd>SmartResizeRight<CR>" or "<Cmd>vertical resize +1<CR>" },
+		{ "<M-h>", smart_splits and "<Cmd>SmartCursorMoveLeft<CR>" or "<Cmd>wincmd h<CR>" },
+		{ "<M-j>", smart_splits and "<Cmd>SmartCursorMoveDown<CR>" or "<Cmd>wincmd j<CR>" },
+		{ "<M-k>", smart_splits and "<Cmd>SmartCursorMoveUp<CR>" or "<Cmd>wincmd k<CR>" },
+		{ "<M-l>", smart_splits and "<Cmd>SmartCursorMoveRight<CR>" or "<Cmd>wincmd l<CR>" },
 		{ "s", "<Cmd>split<CR>" },
 		{ "v", "<Cmd>vsplit<CR>" },
 		{ "x", "<Cmd>close<CR>" },
