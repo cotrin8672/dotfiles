@@ -168,18 +168,9 @@ export extern "scoop" [
 ################################################################
 
 # Lists all installed apps, or the apps matching the supplied query.
-export def "scoop list" [
+export extern "scoop list" [
   query?: string@scoopInstalledApps # string that will be matched
-] {
-  ^scoop list ($query | default "")
-  | complete
-  | if $in.exit_code == 0 {
-    $in.stdout
-    | lines
-    | skip 4
-    | parse -r '(?P<name>\S+)\s+(?P<version>\S+)\s+(?P<source>\S+)\s+(?P<updated>\S+\s+\S+)\s+(?P<info>\S+)?'
-  }
-}
+]
 
 ################################################################
 # scoop uninstall
@@ -641,26 +632,9 @@ export extern "scoop create" [
 ################################################################
 
 # Search available apps
-export def "scoop search" [
+export extern "scoop search" [
   query?: string # Show app names that match the query
-] {
-    let output = (
-    ^scoop search ($query | default "")
-    | complete
-    | if $in.exit_code == 0 {
-      $in.stdout
-      | lines
-      | skip 4
-      | parse -r '(?P<name>\S+)\s+(?P<version>\S+)\s+(?P<source>\S+)\s+(?P<binaries>.+)?'
-    }
-  )
-
-  if ($output | is-empty) {
-    print $"(ansi yellow)WARN  No matches found."
-  } else {
-    $output
-  }
-}
+]
 
 ################################################################
 # scoop cache ...
