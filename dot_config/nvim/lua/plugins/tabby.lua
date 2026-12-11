@@ -360,7 +360,6 @@ return vim.tbl_extend("force", M, {
 			"BufDelete",
 			"BufEnter",
 			"BufFilePost",
-			"BufModifiedSet",
 			"BufWipeout",
 			"ColorScheme",
 			"FileType",
@@ -374,7 +373,7 @@ return vim.tbl_extend("force", M, {
 		})
 		vim.api.nvim_create_autocmd("OptionSet", {
 			group = cache_group,
-			pattern = "buflisted",
+			pattern = { "buflisted", "modified" },
 			callback = invalidate_tabline,
 		})
 
