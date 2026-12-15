@@ -43,12 +43,13 @@ return {
 				"rust_analyzer",
 				"taplo",
 				"marksman",
-				"texlab",
 				"matlab_ls@v1.3.12",
 			}
 
 			if vim.fn.has("win32") == 0 then
 				table.insert(ensure_installed, "nixd")
+			else
+				table.insert(ensure_installed, "texlab")
 			end
 
 			return {

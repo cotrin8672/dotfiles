@@ -39,7 +39,45 @@ local function apply_picker_winblend(picker)
 	end
 end
 
-local function enable_kitty_placeholders_for_wezterm()
+local function configure_image_terminal()
+	local kernel = vim.uv.os_uname()
+	if kernel.sysname == "Linux" and kernel.release:lower():find("microsoft", 1, true) then
+		-- LazTTY reports libghostty. Its Windows process cannot open WSL cache paths.
+		local terminal = require("snacks.image.terminal")
+		local environments = terminal.envs()
+		table.insert(environments, 1, {
+			name = "wsl_libghostty",
+			terminal = "libghostty",
+			supported = true,
+			placeholders = true,
+			remote = true,
+		})
+		vim.api.nvim_create_autocmd("TermResponse", {
+			group = vim.api.nvim_create_augroup("SnacksWslImageTerminal", { clear = true }),
+			callback = function(event)
+				if not event.data.sequence:find("\027P>|libghostty", 1, true) then
+					return
+				end
+				vim.env.SNACKS_WSL_LIBGHOSTTY = "1"
+				-- Snacks can cache the fallback before the terminal replies.
+				local previous = terminal._env
+				terminal._env = nil
+				if previous and not previous.placeholders then
+					vim.schedule(function()
+						for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+							if vim.api.nvim_buf_is_loaded(buf) and vim.b[buf].snacks_image_attached then
+								pcall(vim.api.nvim_del_augroup_by_name, "snacks.image.doc." .. buf)
+								vim.b[buf].snacks_image_attached = nil
+								Snacks.image.doc.attach(buf)
+							end
+						end
+					end)
+				end
+				return true
+			end,
+		})
+	end
+
 	local is_wezterm = vim.env.TERM_PROGRAM == "WezTerm"
 		or vim.env.WEZTERM_EXECUTABLE ~= nil
 		or vim.env.WEZTERM_PANE ~= nil
@@ -83,7 +121,7 @@ return {
 	priority = 1000,
 	lazy = false,
 	config = function(_, opts)
-		enable_kitty_placeholders_for_wezterm()
+		configure_image_terminal()
 		require("snacks").setup(opts)
 		require("ui.indent_guides").setup()
 		-- Preview resolution can resume after close has destroyed the picker windows.

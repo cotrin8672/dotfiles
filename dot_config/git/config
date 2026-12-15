@@ -1,7 +1,6 @@
 [core]
 	editor = "nvim"
 	protectNTFS = false
-	sshCommand = C:/Windows/System32/OpenSSH/ssh.exe
 	symlinks = true
 [user]
 	name = cotrin8672
@@ -11,9 +10,5 @@
 [merge "mergiraf"]
 	name = mergiraf
 	driver = mergiraf merge --git %O %A %B -s %S -x %X -y %Y -p %P -l %L
-[credential "https://github.com"]
-	helper = 
-	helper = !'C:\\Users\\minol\\scoop\\apps\\gh\\current\\bin\\gh.exe' auth git-credential
-[credential "https://gist.github.com"]
-	helper = 
-	helper = !'C:\\Users\\minol\\scoop\\apps\\gh\\current\\bin\\gh.exe' auth git-credential
+[include]
+	path = platform

@@ -1,0 +1,64 @@
+{{ if and (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "ubuntu") (contains "microsoft" (lower .chezmoi.kernel.osrelease)) -}}
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Refresh the installed tools when either managed mise configuration changes.
+# Shared config {{ include "dot_config/mise/config.toml" | sha256sum }}
+# WSL config {{ include "dot_config/mise/conf.d/wsl.toml" | sha256sum }}
+
+cd "$HOME"
+. "$HOME/.config/chezmoi/wsl-shell.sh"
+install -d "$HOME/.local/bin"
+
+packages=(
+    ca-certificates curl git build-essential unzip 7zip
+    aria2 bat du-dust eza fd-find fzf gh git-delta imagemagick jid jq less
+    libtree-sitter-dev ripgrep tesseract-ocr wl-clipboard xclip
+)
+missing=()
+for package in "${packages[@]}"; do
+    if [[ $(dpkg-query -W -f='${db:Status-Status}' "$package" 2>/dev/null) != installed ]]; then
+        missing+=("$package")
+    fi
+done
+if (( ${#missing[@]} > 0 )); then
+    sudo apt-get update
+    sudo apt-get install -y "${missing[@]}"
+fi
+
+if ! command -v mise >/dev/null || ! command -v texres >/dev/null; then
+    downloads=$(mktemp -d)
+    trap 'rm -f -- "$downloads/mise-install.sh" "$downloads/"*.deb; rmdir -- "$downloads"' EXIT
+fi
+if ! command -v mise >/dev/null; then
+    curl -fsSL https://mise.run -o "$downloads/mise-install.sh"
+    MISE_INSTALL_PATH="$HOME/.local/bin/mise" bash "$downloads/mise-install.sh"
+fi
+if ! command -v texres >/dev/null; then
+    texres_version=0.7.10
+    case "$(dpkg --print-architecture)" in
+        amd64) checksum=e60495323d5e2628179bba4752aea1f40a89b265a8487924040be736aa4abc60 ;;
+        arm64) checksum=d5788c4b67f905e87c424535ba20d8c6c82563917c0034db4793d0d839d88a6f ;;
+        *) printf '%s\n' 'Texres does not publish a Debian package for this architecture.' >&2; exit 1 ;;
+    esac
+    deb="texres_${texres_version}_$(dpkg --print-architecture).deb"
+    curl -fLS --retry 2 "https://github.com/leoliu0/texres/releases/download/v${texres_version}/$deb" -o "$downloads/$deb"
+    (cd "$downloads" && printf '%s  %s\n' "$checksum" "$deb" | sha256sum -c -)
+    sudo apt-get install -y "$downloads/$deb"
+fi
+
+for profile in "$HOME/.bashrc" "$HOME/.profile"; do
+    shell_setup='. "$HOME/.config/chezmoi/wsl-shell.sh"'
+    if ! grep -Fxq "$shell_setup" "$profile" 2>/dev/null; then
+        printf '\n%s\n' "$shell_setup" >> "$profile"
+    fi
+done
+
+mise trust "$HOME/.config/mise/config.toml"
+mise trust "$HOME/.config/mise/conf.d/wsl.toml"
+mise install aqua:neovim/neovim nu ghq bottom yq zellij github:latex-lsp/texlab rust tree-sitter
+if ! mise install; then
+    printf '%s\n' 'Some additional mise tools could not be installed. See the output above.' >&2
+fi
+mise reshim
+{{ end -}}

@@ -1,0 +1,7 @@
+[tools]
+"aqua:neovim/neovim" = "latest"
+nu = "latest"
+ghq = "latest"
+bottom = "latest"
+yq = "latest"
+zellij = "latest"

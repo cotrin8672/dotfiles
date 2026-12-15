@@ -16,4 +16,9 @@ return {
 			},
 		},
 	},
+	config = function(_, opts)
+		local surround = require("mini.surround")
+		surround.setup(opts)
+		require("latex_edit").setup_surround(surround)
+	end,
 }

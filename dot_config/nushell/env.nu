@@ -17,7 +17,9 @@
 # You can remove these comments if you want or leave
 # them for future reference.
 $env.PYTHONUTF8 = "1"
-$env.MATLABROOT = "C:/Program Files/MATLAB/R2024a"
+if $nu.os-info.name == "windows" {
+    $env.MATLABROOT = "C:/Program Files/MATLAB/R2024a"
+}
 
 if $nu.os-info.name == "windows" and ("SSH_AUTH_SOCK" in $env) {
     hide-env SSH_AUTH_SOCK
@@ -69,7 +71,11 @@ def --env add-mason-bin-to-path [] {
 add-mason-bin-to-path
 
 def nvim [...args] {
-    let nvim = ($nu.home-dir | path join "scoop" "apps" "neovim" "current" "bin" "nvim.exe")
+    let nvim = if $nu.os-info.name == "windows" {
+        $nu.home-dir | path join "scoop" "apps" "neovim" "current" "bin" "nvim.exe"
+    } else {
+        "nvim"
+    }
     with-env { LANG: "C" } {
         if "NVIM" in $env {
             ^$nvim --headless --server $env.NVIM --remote ...$args

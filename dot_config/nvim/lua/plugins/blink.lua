@@ -5,7 +5,7 @@ return {
 	version = false,
 	build = function()
 		package.loaded["blink.cmp"] = nil
-		require("blink.cmp").build():pwait()
+		require("blink.cmp").build():wait()
 	end,
 	dependencies = {
 		{

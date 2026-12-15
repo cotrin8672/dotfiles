@@ -35,6 +35,15 @@ vim.keymap.set("n", "<C-k>", "<C-w>k", { desc = "Move to upper window" })
 vim.keymap.set("n", "<C-l>", "<C-w>l", { desc = "Move to right window" })
 vim.keymap.set("n", "<C-w>", "<Cmd>update<CR>", { desc = "Write if modified" })
 vim.keymap.set("n", "<leader>W", "<Cmd>wall<CR>", { desc = "Write all modified buffers" })
+for _, key in ipairs({ "j", "k" }) do
+	vim.keymap.set({ "n", "x" }, key, function()
+		local mode = vim.fn.mode()
+		if vim.v.count == 0 and vim.wo.wrap and (mode == "n" or mode == "v") then
+			return "g" .. key
+		end
+		return key
+	end, { expr = true, desc = "Move by display line when wrapping" })
+end
 vim.keymap.set("n", ";", ":", { desc = "Command-line mode" })
 vim.keymap.set({ "n", "i", "v", "c", "t" }, "<RightMouse>", "<Nop>", { silent = true })
 vim.keymap.set({ "n", "i", "v", "c", "t" }, "<MiddleMouse>", "<Nop>", { silent = true })
@@ -71,7 +80,9 @@ vim.opt.errorbells = false
 vim.opt.visualbell = false
 vim.opt.shada = "'10,<5,s1,h"
 vim.opt.scrolloff = 10
-vim.opt.wrap = false
+vim.opt.wrap = true
+vim.opt.linebreak = true
+vim.opt.breakindent = true
 vim.opt.fillchars.eob = " "
 vim.opt.fillchars:append({ diff = "░" })
 vim.opt.ignorecase = true

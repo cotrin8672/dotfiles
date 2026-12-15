@@ -1,0 +1,13 @@
+{{ if eq .chezmoi.os "windows" -}}
+[core]
+	sshCommand = C:/Windows/System32/OpenSSH/ssh.exe
+{{ end -}}
+{{ range list "github.com" "gist.github.com" -}}
+[credential "https://{{ . }}"]
+	helper =
+{{ if eq $.chezmoi.os "windows" -}}
+	helper = !'C:\\Users\\minol\\scoop\\apps\\gh\\current\\bin\\gh.exe' auth git-credential
+{{ else -}}
+	helper = !gh auth git-credential
+{{ end -}}
+{{ end -}}

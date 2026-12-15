@@ -32,6 +32,8 @@ return {
 		treesitter.setup({
 			install_dir = vim.fn.stdpath("data") .. "/site",
 		})
+		-- Neovim can detect LaTeX documents with multiline preambles as plaintex.
+		vim.treesitter.language.register("latex", { "tex", "plaintex" })
 
 		local group = vim.api.nvim_create_augroup("NvimTreesitter", { clear = true })
 
@@ -50,14 +52,21 @@ return {
 			end,
 		})
 
-		vim.schedule(function()
-			treesitter.install(parsers)
-
+		local function start_unhighlighted_buffers()
 			for _, buf in ipairs(vim.api.nvim_list_bufs()) do
-				if vim.api.nvim_buf_is_valid(buf) and vim.bo[buf].filetype ~= "" then
+				if vim.api.nvim_buf_is_loaded(buf)
+					and vim.bo[buf].filetype ~= ""
+					and not vim.treesitter.highlighter.active[buf]
+				then
 					start(buf)
 				end
 			end
+		end
+
+		vim.schedule(function()
+			start_unhighlighted_buffers()
+			-- A buffer may already be open when its parser finishes installing.
+			treesitter.install(parsers):await(vim.schedule_wrap(start_unhighlighted_buffers))
 		end)
 	end,
 }
