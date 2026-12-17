@@ -40,6 +40,8 @@ config.keys = {
   { key = '0', mods = 'CTRL', action = laztty.action.ResetFontSize },
   { key = 'n', mods = 'CTRL|SHIFT', action = laztty.action.ToggleFullScreen },
   { key = 'b', mods = 'CTRL|SHIFT', action = laztty.action.ToggleBackdrop },
+  { key = 'Tab', mods = 'CTRL', action = laztty.action.ActivateTabRelative(1) },
+  { key = 'Tab', mods = 'CTRL|SHIFT', action = laztty.action.ActivateTabRelative(-1) },
 }
 
 if laztty.action.SplitPane then
@@ -48,7 +50,12 @@ if laztty.action.SplitPane then
   local resize = {}
   for key, direction in pairs({ h = 'Left', j = 'Down', k = 'Up', l = 'Right' }) do
     table.insert(config.keys, { key = key, mods = 'LEADER', action = laztty.action.SplitPane { direction = direction } })
-    table.insert(config.keys, { key = key, mods = 'ALT', action = laztty.action.ActivatePaneDirection(direction) })
+    laztty.keymap.set('<C-' .. key .. '>', function(event)
+      if event.user_vars.IS_NVIM == 'true' then
+        return nil -- Let smart-splits handle both Neovim windows and pane boundaries.
+      end
+      return laztty.action.ActivatePaneDirection(direction)
+    end)
     table.insert(resize, { key = key, action = laztty.action.AdjustPaneSize { direction, 1 } })
   end
   table.insert(resize, { key = 'Enter', action = laztty.action.PopKeyTable })
