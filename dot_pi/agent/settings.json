@@ -1,0 +1,27 @@
+{
+  "modelThinkingLevels": {
+    "anthropic/claude-fable-5": "xhigh"
+  },
+  "lastChangelogVersion": "1.10.0",
+  "packages": [
+    "npm:@dietrichgebert/ponytail",
+    "npm:@izhimu/pi-rtk",
+    "npm:@pi-archimedes/session-name",
+    "npm:@epicy/meter",
+    "npm:@epicy/shell",
+    "npm:@epicy/search",
+    "npm:@epicy/adaptive-edit",
+    "npm:@epicy/subagents",
+    "npm:@epicy/web"
+  ],
+  "defaultProvider": "opencode-go",
+  "defaultModel": "deepseek-v4.1-flash",
+  "archimedes.sessionName": {
+    "model": "google/gemini-4-hydrogen"
+  },
+  "extensionChangelogVersions": {
+    "{\"source\":\"npm:pi-codex-tools\",\"scope\":\"user\"}": "0.4.2",
+    "{\"source\":\"npm:pi-schedule-prompt\",\"scope\":\"user\"}": "0.5.1",
+    "{\"source\":\"npm:@izhimu/pi-rtk\",\"scope\":\"user\"}": "0.2.0"
+  }
+}
