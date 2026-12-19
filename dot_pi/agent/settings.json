@@ -1,6 +1,20 @@
 {
+  "enabledModels": [
+    "opencode-go/deepseek-v4.1-flash",
+    "openai-codex/gpt-6.3-astra",
+    "openai-codex/gpt-6.2-sol",
+    "anthropic/claude-opus-5-5",
+    "antigravity/gemini-4-hydrogen",
+    "antigravity/gemini-4-neon",
+    "antigravity/gemini-helium",
+    "antigravity/claude-opus-5-5"
+  ],
   "modelThinkingLevels": {
-    "anthropic/claude-fable-5": "xhigh"
+    "anthropic/claude-fable-5": "xhigh",
+    "opencode-go/deepseek-v4.1-flash": "high",
+    "openai-codex/gpt-6.3-astra": "medium",
+    "openai-codex/gpt-6.2-sol": "medium",
+    "anthropic/claude-opus-5-5": "medium"
   },
   "lastChangelogVersion": "1.10.0",
   "packages": [
@@ -12,7 +26,8 @@
     "npm:@epicy/search",
     "npm:@epicy/adaptive-edit",
     "npm:@epicy/subagents",
-    "npm:@epicy/web"
+    "npm:@epicy/web",
+    "npm:pi-agy-provider"
   ],
   "defaultProvider": "opencode-go",
   "defaultModel": "deepseek-v4.1-flash",
@@ -28,9 +43,14 @@
     "{\"source\":\"npm:@epicy/search\",\"scope\":\"user\"}": "0.4.0",
     "{\"source\":\"npm:@epicy/adaptive-edit\",\"scope\":\"user\"}": "0.3.0",
     "{\"source\":\"npm:@epicy/subagents\",\"scope\":\"user\"}": "0.6.0",
-    "{\"source\":\"npm:@epicy/web\",\"scope\":\"user\"}": "0.5.0"
+    "{\"source\":\"npm:@epicy/web\",\"scope\":\"user\"}": "0.5.0",
+    "{\"source\":\"npm:pi-agy-provider\",\"scope\":\"user\"}": "1.1.36"
   },
   "hideThinkingBlock": true,
   "showHardwareCursor": true,
-  "selfUpdateCommand": ["mise", "up", "github:earendil-works/pi"]
+  "selfUpdateCommand": [
+    "mise",
+    "up",
+    "github:earendil-works/pi"
+  ]
 }

@@ -1,3 +1,18 @@
 {
-  "providers": {}
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "opencode-go": {
+      "modelOverrides": {
+        "deepseek-v4.1-flash": { "name": "DS Flash" },
+        "deepseek-v4.1-flash-fast": { "name": "DS Flash Fast" }
+      }
+    },
+    "antigravity": {
+      "modelOverrides": {
+        "gemini-4-hydrogen": { "name": "Gemini Hydrogen" },
+        "gemini-4-neon": { "name": "Gemini Neon" },
+        "gemini-helium": { "name": "Gemini Helium" }
+      }
+    }
+  }
 }
