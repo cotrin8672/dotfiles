@@ -12,12 +12,9 @@ import {
 } from "@earendil-works/pi-tui";
 import { PALETTE, paint } from "./palette.ts";
 
-// Tool calls: a state-colored left bar, a white glyph per tool in a 3-cell tag on the first row,
-// and a spinner while running. The tag tapers into the 1-cell bar over the first two body rows.
-//   [ icon ] bash cd … && ls                         exit 0 · 5 lines · 0.4s
-//   ██◤ index.ts  1.3K
-//   █◤  5:export type Scope = { v: 1; session: string }
-//   █   8:export type Events = {
+// Tool calls: a state-colored left bar, a glyph per tool and a spinner while running.
+//   ▌  bash cd … && ls                                 exit 0 · 5 lines · 0.4s
+//   ▌    index.ts  1.3K
 // edit/write show a Claude Code style numbered diff; web_fetch shows the site's favicon (Kitty).
 // Tools not listed in RENDERERS keep their own renderers.
 
@@ -54,7 +51,6 @@ const GLYPH: Record<string, string> = {
 	spawn_subagent: "\u{f167a}",
 };
 const SPINNER = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
-const TAPER = "\u{e0bc}"; // Nerd Font: upper-left triangle, the diagonal cut from the tag to the bar
 const PREVIEW_LINES = 3;
 const EXPANDED_LINES = 30;
 
@@ -111,7 +107,8 @@ function header(t: Theme, tool: string, title: string, row: Row, ctx: ToolRender
 	return lazy((width) => {
 		const s = stateOf(row);
 		spin(ctx.invalidate, s === "running");
-		const tag = paint(t, ` ${glyph ?? GLYPH[tool] ?? "•"} `, "#ffffff", barColor(s));
+		const bar = paint(t, "▌", barColor(s));
+		const icon = glyph ?? paint(t, GLYPH[tool] ?? "•", barColor(s));
 		const elapsed = row.startedAt ? seconds(Date.now() - row.startedAt) : "";
 		const timing =
 			s === "running"
@@ -120,25 +117,19 @@ function header(t: Theme, tool: string, title: string, row: Row, ctx: ToolRender
 		const right = row.stat ? `${row.stat}  ${timing}` : timing;
 		const space = title.indexOf(" ");
 		const styled = space < 0 ? t.bold(title) : t.bold(title.slice(0, space)) + title.slice(space);
-		const left = `${tag} `;
+		const left = `${bar} ${icon} `;
 		const room = Math.max(1, width - visibleWidth(left) - visibleWidth(right) - 2);
 		const shown = left + truncateToWidth(styled, room, "…");
 		return [truncateToWidth(shown + " ".repeat(Math.max(1, width - visibleWidth(shown) - visibleWidth(right))) + right, width)];
 	});
 }
 
-/** Row prefix: the tag's 3 cells taper to the 1-cell bar over the first two rows, then just the bar. */
-function rowPrefix(t: Theme, row: Row, i: number): string {
-	const fg = barColor(stateOf(row));
-	const bar = paint(t, "█", fg);
-	if (i === 0) return `${paint(t, "██", fg)}${paint(t, TAPER, fg)} `;
-	if (i === 1) return `${bar}${paint(t, TAPER, fg)}  `;
-	return `${bar}   `;
-}
-
 /** Rows behind the same bar. */
 function body(t: Theme, row: Row, rows: string[]): Component {
-	return lazy((width) => rows.map((r, i) => `${rowPrefix(t, row, i)}${truncateToWidth(r, width - 4, "…")}`));
+	return lazy((width) => {
+		const bar = paint(t, "▌", barColor(stateOf(row)));
+		return rows.map((r) => `${bar}   ${truncateToWidth(r, width - 4, "…")}`);
+	});
 }
 
 function preview(t: Theme, text: string[], expanded: boolean, color: string = PALETTE.dim): string[] {
@@ -163,13 +154,14 @@ type DiffLine = { n: number; kind: " " | "+" | "-"; text: string };
 /** `  42 - text` rows filled to the full width: green added, red removed, gray unchanged. */
 function fileBlock(t: Theme, row: Row, diff: DiffLine[], more: number): Component {
 	return lazy((width) => {
+		const bar = paint(t, "▌", barColor(stateOf(row)));
 		const inner = width - 4;
-		const rows = diff.map((d, i) => {
+		const rows = diff.map((d) => {
 			const fill = d.kind === "+" ? PALETTE.diff.added : d.kind === "-" ? PALETTE.diff.removed : PALETTE.diff.code;
 			const text = truncateToWidth(`${String(d.n).padStart(4)} ${d.kind} ${d.text}`, inner, "");
-			return `${rowPrefix(t, row, i)}${paint(t, text + " ".repeat(Math.max(0, inner - visibleWidth(text))), PALETTE.text, fill)}`;
+			return `${bar}   ${paint(t, text + " ".repeat(Math.max(0, inner - visibleWidth(text))), PALETTE.text, fill)}`;
 		});
-		const tail = more > 0 ? [`${rowPrefix(t, row, 2)}${paint(t, `     … +${more} lines (ctrl+o to expand)`, PALETTE.dim)}`] : [];
+		const tail = more > 0 ? [`${bar}   ${paint(t, `     … +${more} lines (ctrl+o to expand)`, PALETTE.dim)}`] : [];
 		return [...rows, ...tail];
 	});
 }
@@ -396,7 +388,7 @@ const RENDERERS: Record<string, ToolRenderers> = {
 			const title = heading?.replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").replace(/[¶#]/g, "").trim() || url?.pathname || "";
 			finish(row, ctx, ctx.isError ? "" : `${Math.ceil(Buffer.byteLength(page) / 1024)} KB${d?.truncated ? " (truncated)" : ""}`);
 			if (ctx.isError || !url) return body(t, row, [paint(t, firstLine(text), PALETTE.meter.error)]);
-			// Body rows start at screen column 5 (4-cell bar prefix), so the icon sits at column 5.
+			// Body rows start at screen column 5 ("▌   "), so the icon sits at column 5.
 			return lazy((w) =>
 				body(t, row, [`${siteIcon(t, url, 5, ctx, faviconData)} ${t.bold(title)}`, `   ${paint(t, url.host + url.pathname, PALETTE.dim)}`]).render(w),
 			);
