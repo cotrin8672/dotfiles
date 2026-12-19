@@ -17,6 +17,8 @@
 # You can remove these comments if you want or leave
 # them for future reference.
 $env.PYTHONUTF8 = "1"
+# pi does not detect laztty's Kitty graphics support on its own.
+$env.PI_IMAGE_PROTOCOL = "kitty"
 if $nu.os-info.name == "windows" {
     $env.MATLABROOT = "C:/Program Files/MATLAB/R2024a"
 }

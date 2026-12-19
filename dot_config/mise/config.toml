@@ -48,5 +48,10 @@ shell = "bash -c"
 usage = 'arg "[file]" default="main.tex" help="TeX entry point"'
 run = 'exec texres -pvc -synctex=1 -lualatex "${usage_file:-main.tex}"'
 
+[tasks.pcrunner]
+description = "Start PCRunner MCP executor for Gemini web (http://127.0.0.1:8124/mcp)"
+dir = "{{env.USERPROFILE}}/ghq/github.com/saurbhasinghk/pcrunner"
+run = '.venv\Scripts\python.exe server.py'
+
 [settings]
 experimental = true
