@@ -28,10 +28,10 @@ for (const [name, args, title] of [
     assert.equal(ctx.state.meta, "420ms");
     assert.ok(call.render(100)[0].includes(title));
     assert.deepEqual(collapsed.render(100), [
-      "▌   first", "▌   second", "▌   third", "▌   … +2 lines (ctrl+o to expand)",
+      "██ first", "█  second", "█   third", "█   … +2 lines (ctrl+o to expand)",
     ]);
     const expanded = renderer.renderResult(result, { expanded: true }, theme, ctx);
-    assert.deepEqual(expanded.render(100), ["▌   first", "▌   second", "▌   third", "▌   fourth", "▌   fifth"]);
+    assert.deepEqual(expanded.render(100), ["██ first", "█  second", "█   third", "█   fourth", "█   fifth"]);
     for (const width of [12, 40, 100]) {
       for (const row of [...call.render(width), ...expanded.render(width)]) {
         assert.ok(visibleWidth(row) <= width);
@@ -40,7 +40,7 @@ for (const [name, args, title] of [
     ctx.isError = true;
     const error = renderer.renderResult({ content: [{ type: "text", text: "Request failed" }] }, { expanded: false }, theme, ctx);
     assert.equal(ctx.state.error, true);
-    assert.deepEqual(error.render(100), ["▌   Request failed"]);
+    assert.deepEqual(error.render(100), ["██ Request failed"]);
   });
 }
 
