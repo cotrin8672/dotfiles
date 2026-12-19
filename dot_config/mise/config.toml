@@ -21,7 +21,7 @@ gradle = "latest"
 carapace = "latest"
 "github:anomalyco/opencode" = "latest"
 "github:cordx56/rustowl" = "0.4.0"
-"npm:@earendil-works/pi-coding-agent" = "latest"
+"github:earendil-works/pi" = "latest"
 
 [tasks.nvim-startuptime-install]
 description = "Install vim-startuptime via go install"

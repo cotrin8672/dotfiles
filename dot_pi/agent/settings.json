@@ -31,5 +31,6 @@
     "{\"source\":\"npm:@epicy/web\",\"scope\":\"user\"}": "0.5.0"
   },
   "hideThinkingBlock": true,
-  "showHardwareCursor": true
+  "showHardwareCursor": true,
+  "selfUpdateCommand": ["mise", "up", "github:earendil-works/pi"]
 }
