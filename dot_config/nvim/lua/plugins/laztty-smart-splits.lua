@@ -1,12 +1,21 @@
+-- laztty 0.5 runs a copy of laztty.exe from %LOCALAPPDATA%\laztty\runtimes without integrations/,
+-- so fall back to the Scoop install.
 local exe = vim.env.LAZTTY_EXE
-local runtime = exe and vim.fs.joinpath(vim.fs.dirname(exe), "integrations", "neovim")
+local runtime
+for _, dir in ipairs({
+	exe and vim.fs.joinpath(vim.fs.dirname(exe), "integrations", "neovim") or "",
+	vim.fn.expand("~/scoop/apps/laztty/current/integrations/neovim"),
+}) do
+	if dir ~= "" and vim.uv.fs_stat(vim.fs.joinpath(dir, "lua", "laztty", "smart_splits.lua")) then
+		runtime = dir
+		break
+	end
+end
 
 return {
 	"smart-splits-nvim/smart-splits.nvim",
 	version = "^3.0.0",
-	cond = runtime ~= nil
-		and vim.env.LAZTTY_PANE_ID ~= nil
-		and vim.uv.fs_stat(vim.fs.joinpath(runtime, "lua", "laztty", "smart_splits.lua")) ~= nil,
+	cond = runtime ~= nil and vim.env.LAZTTY_PANE_ID ~= nil,
 	lazy = false,
 	opts = {
 		move = { at_edge = "stop" },
