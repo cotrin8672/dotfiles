@@ -25,3 +25,21 @@ test("rightThumbs: wraps when the group is wider than the row", () => {
     "\x1b[1G[B]\x1b[9G",
   ]);
 });
+
+test("inlineIcon: icon after the 4 prefix columns, text shifted 3 columns", async () => {
+  const { inlineIcon } = await import("../thumbs.ts");
+  assert.equal(inlineIcon("→ ✓ gpt-6 [openai]", 4, "<I>", 80), "→ ✓ \x1b[5G<I>\x1b[8Ggpt-6 [openai]\x1b[0m");
+});
+
+test("inlineIcon: the text after the icon is cut to the remaining width", async () => {
+  const { inlineIcon } = await import("../thumbs.ts");
+  const row = inlineIcon("    abcdefghij", 4, "<I>", 12).replaceAll("\x1b[0m", "");
+  assert.equal(row, "    \x1b[5G<I>\x1b[8Gabcd…");
+});
+
+test("withoutShownPaths: drops only the paths that show as thumbnails", async () => {
+  const { withoutShownPaths } = await import("../thumbs.ts");
+  const text = "C:\\tmp\\a.png look at this\nand /tmp/b.png too";
+  assert.equal(withoutShownPaths(text, (p) => p.endsWith("a.png")), "look at this\nand /tmp/b.png too");
+  assert.equal(withoutShownPaths("C:\\tmp\\a.png", () => true), "");
+});

@@ -1,6 +1,6 @@
 import { readFileSync, statSync } from "node:fs";
 import { extname } from "node:path";
-import { allocateImageId, getCapabilities, getImageDimensions, renderImage } from "@earendil-works/pi-tui";
+import { allocateImageId, getCapabilities, getImageDimensions, renderImage, sliceByColumn, truncateToWidth } from "@earendil-works/pi-tui";
 
 // Kitty thumbnails for image paths in the input box and in sent user messages.
 // shortcut: pi-tui caches only the first Kitty image of a row, so the others are resent when images redraw
@@ -64,4 +64,22 @@ export function rightThumbs(pictures: { sequence: string; columns: number; rows:
 		}
 	}
 	return rows;
+}
+
+/** `text` with a 2-cell icon (plus one space) inserted after column `at`, cut to `width`. */
+export function inlineIcon(text: string, at: number, icon: string, width: number): string {
+	const before = sliceByColumn(text, 0, at, true);
+	const after = truncateToWidth(sliceByColumn(text, at, Number.MAX_SAFE_INTEGER, true), Math.max(0, width - at - 3), "…");
+	// The icon does not move the cursor (C=1), so jump over its cells with CSI G.
+	return `${before}\x1b[${at + 1}G${icon}\x1b[${at + 4}G${after}\x1b[0m`;
+}
+
+
+
+/** The message text without the image paths that show as thumbnails. */
+export function withoutShownPaths(text: string, shown: (path: string) => boolean): string {
+	return text
+		.replace(IMAGE_PATH, (path) => (shown(path) ? "" : path))
+		.replace(/[ \t]+$/gm, "")
+		.trim();
 }
