@@ -1,23 +1,12 @@
-import { readFileSync, statSync } from "node:fs";
-import { basename, extname } from "node:path";
+import { basename } from "node:path";
 import { CustomEditor, type ExtensionAPI, type ExtensionContext, type KeybindingsManager } from "@earendil-works/pi-coding-agent";
-import {
-	allocateImageId,
-	getCapabilities,
-	getImageDimensions,
-	renderImage,
-	truncateToWidth,
-	visibleWidth,
-	type EditorTheme,
-	type TUI,
-	type TuiMouseEvent,
-} from "@earendil-works/pi-tui";
+import { truncateToWidth, visibleWidth, type EditorTheme, type TUI, type TuiMouseEvent } from "@earendil-works/pi-tui";
 import { PALETTE, paint } from "./palette.ts";
+import { IMAGE_PATH, loadThumb, type Thumb } from "./thumbs.ts";
 
 // Codex CLI style input box (codex-rs/tui chat_composer): no border, shaded block with a blank
 // row above and below, bold `›` prompt, dim placeholder, completions above the input.
 // Attached images (Ctrl+V screenshots or image paths) show as thumbnails at the top of the box.
-// shortcut: pi-tui caches only the first Kitty image of a row, so the others are resent when images redraw
 // The footer / status bar is left to pi.
 
 const PLACEHOLDER = "Ask pi to do anything";
@@ -25,12 +14,6 @@ const PLACEHOLDER = "Ask pi to do anything";
 const SELECTED_PREFIX = "  → ";
 // End of pi-tui's fake cursor cell (FAKE_CURSOR_END, not exported).
 const FAKE_CURSOR_END = "\x1b_pi:/fc\x07";
-
-const THUMB = { maxWidthCells: 24, maxHeightCells: 5 };
-const MAX_IMAGE_BYTES = 20 * 1024 * 1024;
-const MIME: Record<string, string> = { ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp" };
-// shortcut: paths with spaces are not detected, quote-aware parsing if that matters
-const IMAGE_PATH = /(?:[A-Za-z]:[\\/]|\/|~[\\/])[^\s"'<>|]*\.(?:png|jpe?g|gif|webp)/gi;
 
 // shortcut: private Editor fields (pi-tui 1.10.0); switch to public APIs if pi-tui adds them
 type EditorInternals = {
@@ -40,27 +23,9 @@ type EditorInternals = {
 	pasteCounter: number;
 };
 
-type Thumb = { label: string; image?: { sequence: string; columns: number; rows: number } };
-
 function fit(line: string, width: number): string {
 	const text = truncateToWidth(line, width, "");
 	return text + " ".repeat(Math.max(0, width - visibleWidth(text)));
-}
-
-/** Reads the file once; `image` is set only when the terminal can draw it with the Kitty protocol. */
-function loadThumb(path: string, label: string): Thumb {
-	const mime = MIME[extname(path).toLowerCase()] ?? "image/png";
-	// shortcut: Kitty accepts PNG only; other formats get the text chip until a transcoder is used here
-	if (getCapabilities().images !== "kitty" || mime !== "image/png") return { label };
-	try {
-		if (statSync(path).size > MAX_IMAGE_BYTES) return { label };
-		const data = readFileSync(path).toString("base64");
-		const dims = getImageDimensions(data, mime);
-		const image = dims && renderImage(data, dims, { ...THUMB, imageId: allocateImageId(), moveCursor: false });
-		return { label, ...(image && { image }) };
-	} catch {
-		return { label };
-	}
 }
 
 class CodexEditor extends CustomEditor {

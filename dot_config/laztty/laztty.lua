@@ -32,7 +32,8 @@ config.keys = {
   { key = 'p', mods = 'CTRL|SHIFT', action = laztty.action.ActivateCommandPalette },
   { key = 'r', mods = 'CTRL|SHIFT', action = laztty.action.ReloadConfiguration },
   { key = 'c', mods = 'CTRL', action = laztty.action.CopyOrInterrupt },
-  { key = 'v', mods = 'CTRL', action = laztty.action.PasteFrom('Clipboard') },
+  -- Ctrl+V goes to the pane: pi reads the clipboard itself (text and images); laztty's paste is text-only.
+  { key = 'v', mods = 'CTRL|SHIFT', action = laztty.action.PasteFrom('Clipboard') },
   { key = 'Enter', mods = 'SHIFT', action = laztty.action.SendString('\n') },
   { key = '+', mods = 'CTRL', action = laztty.action.IncreaseFontSize },
   { key = '=', mods = 'CTRL', action = laztty.action.IncreaseFontSize },

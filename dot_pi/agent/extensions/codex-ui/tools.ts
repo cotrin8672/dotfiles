@@ -12,14 +12,13 @@ import {
 } from "@earendil-works/pi-tui";
 import { PALETTE, paint } from "./palette.ts";
 
-// Tool calls: a state-colored left bar, a white glyph per tool in a 3-cell tag on the first row,
-// and a spinner while running. The tag tapers into the 1-cell bar over the first two body rows.
-//   [ icon ] bash cd … && ls                         exit 0 · 5 lines · 0.4s
-//   ██◤ index.ts  1.3K
-//   █◤  5:export type Scope = { v: 1; session: string }
-//   █   8:export type Events = {
+// Tool calls: a state-colored `▌` left bar, a glyph per tool on the first row, and a spinner while
+// running.
+//   ▌  bash cd … && ls                              exit 0 · 5 lines · 0.4s
+//   ▌   index.ts  1.3K
+//   ▌   5:export type Scope = { v: 1; session: string }
 // edit/write show a Claude Code style numbered diff; web_fetch shows the site's favicon (Kitty).
-// Tools not listed in RENDERERS keep their own renderers.
+// Tools not listed in RENDERERS use a generic fallback renderer with DEFAULT_GLYPH.
 
 type State = "running" | "done" | "error";
 type Text = { type: string; text?: string };
@@ -53,8 +52,8 @@ const GLYPH: Record<string, string> = {
 	web_find: "\uf002",
 	spawn_subagent: "\u{f167a}",
 };
+const DEFAULT_GLYPH = "\uf0ad";
 const SPINNER = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"];
-const TAPER = "\u{e0bc}"; // Nerd Font: upper-left triangle, the diagonal cut from the tag to the bar
 const PREVIEW_LINES = 3;
 const EXPANDED_LINES = 30;
 
@@ -111,7 +110,7 @@ function header(t: Theme, tool: string, title: string, row: Row, ctx: ToolRender
 	return lazy((width) => {
 		const s = stateOf(row);
 		spin(ctx.invalidate, s === "running");
-		const tag = paint(t, ` ${glyph ?? GLYPH[tool] ?? "•"} `, "#ffffff", barColor(s));
+		const icon = glyph ?? GLYPH[tool] ?? DEFAULT_GLYPH;
 		const elapsed = row.startedAt ? seconds(Date.now() - row.startedAt) : "";
 		const timing =
 			s === "running"
@@ -120,20 +119,16 @@ function header(t: Theme, tool: string, title: string, row: Row, ctx: ToolRender
 		const right = row.stat ? `${row.stat}  ${timing}` : timing;
 		const space = title.indexOf(" ");
 		const styled = space < 0 ? t.bold(title) : t.bold(title.slice(0, space)) + title.slice(space);
-		const left = `${tag} `;
+		const left = `${paint(t, "▌", barColor(s))} ${paint(t, icon, barColor(s))} `;
 		const room = Math.max(1, width - visibleWidth(left) - visibleWidth(right) - 2);
 		const shown = left + truncateToWidth(styled, room, "…");
 		return [truncateToWidth(shown + " ".repeat(Math.max(1, width - visibleWidth(shown) - visibleWidth(right))) + right, width)];
 	});
 }
 
-/** Row prefix: the tag's 3 cells taper to the 1-cell bar over the first two rows, then just the bar. */
-function rowPrefix(t: Theme, row: Row, i: number): string {
-	const fg = barColor(stateOf(row));
-	const bar = paint(t, "█", fg);
-	if (i === 0) return `${paint(t, "██", fg)}${paint(t, TAPER, fg)} `;
-	if (i === 1) return `${bar}${paint(t, TAPER, fg)}  `;
-	return `${bar}   `;
+/** Body rows sit behind the same 1-cell bar, aligned under the header's title. */
+function rowPrefix(t: Theme, row: Row, _i: number): string {
+	return `${paint(t, "▌", barColor(stateOf(row)))}   `;
 }
 
 /** Rows behind the same bar. */
@@ -422,6 +417,29 @@ const RENDERERS: Record<string, ToolRenderers> = {
 };
 RENDERERS.grep = RENDERERS.search!;
 
+/** One-line `key=value` summary of an unknown tool's arguments. */
+function summarizeArgs(args: Args): string {
+	const show = (v: unknown) => (typeof v === "string" ? v : (JSON.stringify(v) ?? ""));
+	return Object.entries(args)
+		.map(([k, v]) => `${k}=${show(v)}`)
+		.join(" ")
+		.replace(/\s+/g, " ")
+		.trim();
+}
+
+/** Undefined tools get the same header and preview body as the built-in ones. */
+function fallback(tool: string): ToolRenderers {
+	return make(
+		tool,
+		(a) => [tool, summarizeArgs(a)].filter(Boolean).join(" "),
+		(t, r, _a, row, ctx, expanded) => {
+			const out = lines(textOf(r));
+			finish(row, ctx, ctx.isError ? "" : `${out.length} lines`);
+			return body(t, row, preview(t, out, expanded, ctx.isError ? PALETTE.meter.error : PALETTE.dim));
+		},
+	);
+}
+
 export default function (pi: ExtensionAPI) {
-	pi.registerToolRenderer((toolName, next) => RENDERERS[toolName] ?? next());
+	pi.registerToolRenderer((toolName) => RENDERERS[toolName] ?? fallback(toolName));
 }
