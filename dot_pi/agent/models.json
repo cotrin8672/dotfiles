@@ -6,13 +6,6 @@
         "deepseek-v4.1-flash": { "name": "DeepSeek Flash v4.1" },
         "deepseek-v4.1-flash-fast": { "name": "DeepSeek Flash v4.1 Fast" }
       }
-    },
-    "antigravity": {
-      "modelOverrides": {
-        "gemini-4-hydrogen": { "name": "Gemini Hydrogen" },
-        "gemini-4-neon": { "name": "Gemini Neon" },
-        "gemini-helium": { "name": "Gemini Helium" }
-      }
     }
   }
 }

@@ -4,10 +4,9 @@
     "openai-codex/gpt-6.3-astra",
     "openai-codex/gpt-6.2-sol",
     "anthropic/claude-opus-5-5",
-    "antigravity/gemini-4-hydrogen",
-    "antigravity/gemini-4-neon",
-    "antigravity/gemini-helium",
-    "antigravity/claude-opus-5-5"
+    "anthropic-2/claude-opus-5-5",
+    "openai-2/gpt-6.3-astra",
+    "openai-2/gpt-6.2-sol"
   ],
   "modelThinkingLevels": {
     "anthropic/claude-fable-5": "xhigh",
@@ -28,21 +27,15 @@
     "npm:@epicy/adaptive-edit",
     "npm:@epicy/subagents",
     "npm:@epicy/web",
-    "npm:pi-agy-provider",
     "npm:@monotykamary/pi-math",
-    "npm:@maxpaulus/pi-btw"
+    "npm:@maxpaulus/pi-btw",
+    "npm:pi-multi-pass"
   ],
   "terminal": {
     "images": "kitty"
   },
   "defaultProvider": "opencode-go",
   "defaultModel": "deepseek-v4.1-flash",
-  "antigravity": {
-    "footer": "off"
-  },
-  "archimedes.sessionName": {
-    "model": "google/gemini-4-hydrogen"
-  },
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-codex-tools\",\"scope\":\"user\"}": "0.4.2",
     "{\"source\":\"npm:pi-schedule-prompt\",\"scope\":\"user\"}": "0.5.1",
@@ -53,7 +46,6 @@
     "{\"source\":\"npm:@epicy/adaptive-edit\",\"scope\":\"user\"}": "0.3.0",
     "{\"source\":\"npm:@epicy/subagents\",\"scope\":\"user\"}": "0.6.0",
     "{\"source\":\"npm:@epicy/web\",\"scope\":\"user\"}": "0.5.0",
-    "{\"source\":\"npm:pi-agy-provider\",\"scope\":\"user\"}": "1.1.36",
     "{\"source\":\"npm:@maxpaulus/pi-btw\",\"scope\":\"user\"}": "0.1.1"
   },
   "hideThinkingBlock": true,
@@ -62,5 +54,6 @@
     "mise",
     "up",
     "github:earendil-works/pi"
-  ]
+  ],
+  "deviceId": "218312ba-2956-44b4-b0e7-132a4a9b7a24"
 }
