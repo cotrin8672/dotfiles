@@ -57,7 +57,7 @@ done
 
 mise trust "$HOME/.config/mise/config.toml"
 mise trust "$HOME/.config/mise/conf.d/wsl.toml"
-mise install aqua:neovim/neovim nu ghq bottom yq zellij github:latex-lsp/texlab rust tree-sitter
+mise install aqua:neovim/neovim nu ghq bottom yq zellij rust tree-sitter
 if ! mise install; then
     printf '%s\n' 'Some additional mise tools could not be installed. See the output above.' >&2
 fi

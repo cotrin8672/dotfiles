@@ -44,12 +44,11 @@ return {
 				"taplo",
 				"marksman",
 				"matlab_ls@v1.3.12",
+				"texlab",
 			}
 
 			if vim.fn.has("win32") == 0 then
 				table.insert(ensure_installed, "nixd")
-			else
-				table.insert(ensure_installed, "texlab")
 			end
 
 			return {
