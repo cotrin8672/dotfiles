@@ -3,8 +3,8 @@
   "providers": {
     "opencode-go": {
       "modelOverrides": {
-        "deepseek-v4.1-flash": { "name": "DS Flash" },
-        "deepseek-v4.1-flash-fast": { "name": "DS Flash Fast" }
+        "deepseek-v4.1-flash": { "name": "DeepSeek Flash v4.1" },
+        "deepseek-v4.1-flash-fast": { "name": "DeepSeek Flash v4.1 Fast" }
       }
     },
     "antigravity": {
