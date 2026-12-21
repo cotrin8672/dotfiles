@@ -61,12 +61,12 @@ vim.opt.relativenumber = true
 vim.opt.termguicolors = true
 vim.opt.signcolumn = "yes"
 vim.opt.clipboard = ""
--- No X/Wayland clipboard (e.g. over SSH): copy/paste through the terminal with OSC 52.
+-- No X/Wayland display (e.g. over SSH): copy/paste through the terminal with OSC 52.
 if
 	vim.fn.has("win32") == 0
-	and vim.fn.executable("wl-copy") == 0
-	and vim.fn.executable("xclip") == 0
-	and vim.fn.executable("xsel") == 0
+	and vim.fn.has("mac") == 0
+	and (vim.env.WAYLAND_DISPLAY or "") == ""
+	and (vim.env.DISPLAY or "") == ""
 then
 	local osc52 = require("vim.ui.clipboard.osc52")
 	vim.g.clipboard = {
