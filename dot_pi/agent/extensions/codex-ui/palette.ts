@@ -9,6 +9,7 @@ export const PALETTE = {
 	muted: "#9da5a9",
 	dim: "#7e888e",
 	accent: "#a798d7", // [image #N] markers, image chips
+	work: "#d8a657", // extra-account model name in the footer
 	box: "#213b49", // input box fill
 	// Selected completion row: Codex's picker color (codex-rs/tui style.rs UI_ACCENT).
 	selectedFg: "#000000",

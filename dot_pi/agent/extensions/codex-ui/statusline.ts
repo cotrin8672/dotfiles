@@ -50,7 +50,9 @@ function spread(left: string, right: string, width: number): string {
 
 function render(pi: ExtensionAPI, ctx: ExtensionContext, t: Theme, branch: string | null, statuses: ReadonlyMap<string, string>, width: number) {
 	const title = ctx.sessionManager.getSessionName();
-	const model = ctx.model ? t.bold(modelAlias(ctx.model.name ?? ctx.model.id)) : paint(t, "no model", PALETTE.dim);
+	const model = ctx.model
+		? paint(t, modelAlias(ctx.model.name ?? ctx.model.id), /-\d+$/.test(ctx.model.provider) ? PALETTE.work : undefined, undefined, true)
+		: paint(t, "no model", PALETTE.dim);
 	const right = `${meter(t, ctx.getContextUsage()?.percent ?? null)}  ${model}  ${thinking(t, pi.getThinkingLevel())}`;
 	const lines = [
 		spread(title ? title : paint(t, "new session", PALETTE.dim), right, width),

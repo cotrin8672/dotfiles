@@ -1,8 +1,10 @@
 import { readFileSync } from "node:fs";
 import { ModelSelectorComponent } from "@earendil-works/pi-coding-agent";
 import { inlineIcon } from "./thumbs.ts";
+import { PALETTE } from "./palette.ts";
 import {
 	allocateImageId,
+	Container,
 	getCapabilities,
 	getImageDimensions,
 	renderImage,
@@ -30,7 +32,7 @@ const PREFIX_COLS = 4;
 
 const pngs = new Map<string, string | undefined>();
 function iconData(provider: string): string | undefined {
-	const file = ICON_FILE[provider];
+	const file = ICON_FILE[provider.replace(/-\d+$/, "")];
 	if (!file) return undefined;
 	if (!pngs.has(file)) {
 		try {
@@ -73,4 +75,32 @@ proto.updateList = function (this: Selector) {
 		if (!icon) return child;
 		return { render: (width: number) => [inlineIcon(text, PREFIX_COLS, icon, width)], invalidate() {} };
 	});
+};
+
+// Extra-account rows (provider "foo-2") get their model id in the footer's work color,
+// in /model and /scoped-models alike. Both build rows as Text.addChild, so recolor there.
+const n = parseInt(PALETTE.work.slice(1), 16);
+const WORK_FG = `\x1b[38;2;${(n >> 16) & 255};${(n >> 8) & 255};${n & 255}m`;
+const WORK_RESET = "\x1b[39m";
+
+function colorWorkRow(text: string): string {
+	if (text.includes(WORK_FG)) return text;
+	const plain = text.replace(/\x1b\[[0-9;]*m/g, "");
+	if (!/\[[a-z0-9-]+-\d+\]/.test(plain)) return text;
+	const id = /^\s*(?:→\s*)?(?:✓\s*)?(\S+)/.exec(plain)?.[1];
+	const at = id ? text.indexOf(id) : -1;
+	return at < 0 ? text : `${text.slice(0, at)}${WORK_FG}${id}${WORK_RESET}${text.slice(at + id!.length)}`;
+}
+
+type ContainerProto = { addChild(c: Component): void; __codexWorkOrig?: (c: Component) => void };
+const container = Container.prototype as unknown as ContainerProto;
+container.__codexWorkOrig ??= container.addChild;
+const addChild = container.__codexWorkOrig;
+container.addChild = function (this: ContainerProto, child: Component) {
+	if (child instanceof Text) {
+		const row = child as unknown as { text: string; setText(text: string): void };
+		const colored = colorWorkRow(row.text);
+		if (colored !== row.text) row.setText(colored);
+	}
+	addChild.call(this, child);
 };
