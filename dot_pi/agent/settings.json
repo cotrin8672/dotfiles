@@ -17,6 +17,7 @@
     "anthropic/claude-opus-5-5": "medium"
   },
   "lastChangelogVersion": "1.10.0",
+  "theme": "dark",
   "packages": [
     "npm:@dietrichgebert/ponytail",
     "npm:@izhimu/pi-rtk",
@@ -27,8 +28,13 @@
     "npm:@epicy/adaptive-edit",
     "npm:@epicy/subagents",
     "npm:@epicy/web",
-    "npm:pi-agy-provider"
+    "npm:pi-agy-provider",
+    "npm:@monotykamary/pi-math",
+    "npm:@maxpaulus/pi-btw"
   ],
+  "terminal": {
+    "images": "kitty"
+  },
   "defaultProvider": "opencode-go",
   "defaultModel": "deepseek-v4.1-flash",
   "archimedes.sessionName": {
@@ -44,7 +50,8 @@
     "{\"source\":\"npm:@epicy/adaptive-edit\",\"scope\":\"user\"}": "0.3.0",
     "{\"source\":\"npm:@epicy/subagents\",\"scope\":\"user\"}": "0.6.0",
     "{\"source\":\"npm:@epicy/web\",\"scope\":\"user\"}": "0.5.0",
-    "{\"source\":\"npm:pi-agy-provider\",\"scope\":\"user\"}": "1.1.36"
+    "{\"source\":\"npm:pi-agy-provider\",\"scope\":\"user\"}": "1.1.36",
+    "{\"source\":\"npm:@maxpaulus/pi-btw\",\"scope\":\"user\"}": "0.1.1"
   },
   "hideThinkingBlock": true,
   "showHardwareCursor": true,
