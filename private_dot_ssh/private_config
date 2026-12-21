@@ -32,6 +32,10 @@ Host lab-i7-9700k-8procs lab-i7-9700k-2-8procs lab-i9-8procs lab-ryzen5-3600-6pr
     IdentitiesOnly yes
     IdentityFile ~/.config/ssh/keys/%n.pub
 
+# Bitwarden's agent here signs on my own hosts too (it asks before every use).
+Host nixos desktop-lab desktop-home my-laptop lab-i7-9700k-8procs lab-i7-9700k-2-8procs lab-i9-8procs lab-ryzen5-3600-6procs lab-ryzen5-4600g-6procs lab-threadripper-32procs
+    ForwardAgent yes
+
 Host github.com
     User git
     IdentitiesOnly yes
