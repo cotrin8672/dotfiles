@@ -16,6 +16,7 @@ direnv = "latest"
 cmake = "latest"
 tree-sitter = "latest"
 "github:latex-lsp/texlab" = "latest"
+"cargo:retex" = "latest"
 lefthook = "latest"
 gradle = "latest"
 carapace = "latest"
@@ -42,13 +43,6 @@ run = 'using Pkg; Pkg.Apps.add(; url="https://github.com/aviatesk/JETLS.jl", rev
 description = "Install or update Runic for Neovim (rerun after upgrading Julia)"
 shell = "julia --startup-file=no -e"
 run = 'using Pkg; Pkg.Apps.add("Runic")'
-
-[tasks."tex:watch"]
-description = "Build a TeX document with TeXres and watch its inputs"
-dir = "{{ cwd }}"
-shell = "bash -c"
-usage = 'arg "[file]" default="main.tex" help="TeX entry point"'
-run = 'exec texres -pvc -synctex=1 -lualatex "${usage_file:-main.tex}"'
 
 [tasks.pcrunner]
 description = "Start PCRunner MCP executor for Gemini web (http://127.0.0.1:8124/mcp)"

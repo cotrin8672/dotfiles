@@ -34,6 +34,7 @@ if ! command -v mise >/dev/null; then
     curl -fsSL https://mise.run -o "$downloads/mise-install.sh"
     MISE_INSTALL_PATH="$HOME/.local/bin/mise" bash "$downloads/mise-install.sh"
 fi
+# TeXres is kept only for `texres fmt`; retex (a mise tool) builds the documents.
 if ! command -v texres >/dev/null; then
     texres_version=0.7.10
     case "$(dpkg --print-architecture)" in
