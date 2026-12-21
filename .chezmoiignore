@@ -1,6 +1,5 @@
 .config/starship/starship.toml
 .opencodex
-nix
 {{ if not (and (eq .chezmoi.os "linux") (eq .chezmoi.osRelease.id "ubuntu") (contains "microsoft" (lower .chezmoi.kernel.osrelease))) }}
 .config/mise/conf.d/wsl.toml
 .config/chezmoi/wsl-shell.sh
