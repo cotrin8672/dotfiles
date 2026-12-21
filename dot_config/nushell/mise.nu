@@ -197,6 +197,8 @@ def --env add-hook [field: cell-path new_hook: any] {
 }
 
 export-env {
+    # Hosts without mise (NixOS) share this config.
+    if (which --all mise | where type == external | is-empty) { return }
     $env.MISE_SHELL = "nu"
     mise-refresh --force
     if $nu.is-interactive {
