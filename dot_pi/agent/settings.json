@@ -37,6 +37,9 @@
   },
   "defaultProvider": "opencode-go",
   "defaultModel": "deepseek-v4.1-flash",
+  "antigravity": {
+    "footer": "off"
+  },
   "archimedes.sessionName": {
     "model": "google/gemini-4-hydrogen"
   },
