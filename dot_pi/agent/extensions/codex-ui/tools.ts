@@ -18,7 +18,8 @@ import { PALETTE, paint } from "./palette.ts";
 //   ▌   index.ts  1.3K
 //   ▌   5:export type Scope = { v: 1; session: string }
 // edit/write show a Claude Code style numbered diff; web_fetch shows the site's favicon (Kitty).
-// Tools not listed in RENDERERS use a generic fallback renderer with DEFAULT_GLYPH.
+// Tools not listed in RENDERERS use a generic fallback renderer with DEFAULT_GLYPH, and @epicy/shell
+// background-job notices (custom message `harness.shell.v1`) draw as a bash row.
 
 type State = "running" | "done" | "error";
 type Text = { type: string; text?: string };
@@ -40,6 +41,7 @@ type ToolRenderContext<S> = {
 
 const GLYPH: Record<string, string> = {
 	bash: "\uf120",
+	powershell: "\uf120",
 	read: "\uf0f6",
 	edit: "\uf040",
 	write: "\uf0c7",
@@ -106,7 +108,7 @@ const lazy = (render: (width: number) => readonly string[]): Component => ({ ren
 // ── header and body ─────────────────────────────────────────────────────────
 
 /** `▌ <glyph> <tool> <target> ······ <stat> <spinner> <meta>`; only the first word is bold. */
-function header(t: Theme, tool: string, title: string, row: Row, ctx: ToolRenderContext<Row>, glyph?: string): Component {
+function header(t: Theme, tool: string, title: string, row: Row, ctx: Pick<ToolRenderContext<Row>, "invalidate">, glyph?: string): Component {
 	return lazy((width) => {
 		const s = stateOf(row);
 		spin(ctx.invalidate, s === "running");
@@ -268,15 +270,16 @@ function make(
 
 const firstLine = (text: string) => text.split("\n")[0] ?? "";
 
-const RENDERERS: Record<string, ToolRenderers> = {
-	bash: make(
-		"bash",
-		(a) => `bash ${firstLine(str(a.command))}`,
+/** bash and powershell share one row: @epicy/shell's `bash` also carries a state/log block in details. */
+const shell = (tool: string): ToolRenderers =>
+	make(
+		tool,
+		(a) => `${tool} ${firstLine(str(a.command))}`,
 		(t, r, _a, row, ctx, expanded) => {
 			const text = textOf(r);
 			const details = r.details as { state?: string; exitCode?: number | null; jobId?: string } | undefined;
 			// @epicy/shell puts a status block first, then a blank line, then the output.
-			const output = text.includes("\n\n") ? text.slice(text.indexOf("\n\n") + 2) : text;
+			const output = details?.state !== undefined && text.includes("\n\n") ? text.slice(text.indexOf("\n\n") + 2) : text;
 			const out = output === "(no output)" ? [] : lines(output);
 			const meta =
 				details?.state === "running"
@@ -287,7 +290,11 @@ const RENDERERS: Record<string, ToolRenderers> = {
 			finish(row, ctx, meta);
 			return body(t, row, preview(t, out, expanded, ctx.isError ? PALETTE.meter.error : PALETTE.dim));
 		},
-	),
+	);
+
+const RENDERERS: Record<string, ToolRenderers> = {
+	bash: shell("bash"),
+	powershell: shell("powershell"),
 	read: make(
 		"read",
 		(a) => `read ${str(a.path)}`,
@@ -440,6 +447,33 @@ function fallback(tool: string): ToolRenderers {
 	);
 }
 
+/** `@epicy/shell` background-job notice (`harness.shell.v1`), drawn as a bash row. */
+function shellNotice(message: { content: unknown }, expanded: boolean, t: Theme): Component {
+	const text = typeof message.content === "string" ? message.content : textOf({ content: message.content as Text[] });
+	const [head = "", ...rest] = text.split("\n");
+	const parsed = /^(.*?): (job-\d+) after (\d+)ms$/.exec(head);
+	const brief = parsed?.[1] ?? "";
+	const error = !brief.startsWith("completed");
+	const exit = /\(exitCode (\d+)\)/.exec(brief)?.[1];
+	const block = rest.join("\n");
+	const command = /^command: (.*)$/m.exec(block)?.[1] ?? "";
+	const output = block.includes("\n\n") ? block.slice(block.indexOf("\n\n") + 2) : "";
+	const out = output.trim() === "(no output)" ? [] : lines(output);
+	const meta = [
+		exit !== undefined ? `exit ${exit}` : brief.replace(/\s*\(.*$/, ""),
+		`${out.length} lines`,
+		parsed ? seconds(Number(parsed[3])) : "",
+	]
+		.filter(Boolean)
+		.join(" · ");
+	const row: Row = { finished: true, error, meta };
+	const title = `bash ${firstLine(command) || parsed?.[2] || ""}`;
+	const bodyComponent = body(t, row, preview(t, out, expanded, error ? PALETTE.meter.error : PALETTE.dim));
+	const headerComponent = header(t, "bash", title, row, { invalidate() {} });
+	return lazy((width) => [...headerComponent.render(width), ...bodyComponent.render(width)]);
+}
+
 export default function (pi: ExtensionAPI) {
 	pi.registerToolRenderer((toolName) => RENDERERS[toolName] ?? fallback(toolName));
+	pi.registerMessageRenderer("harness.shell.v1", (message, { expanded }, t) => shellNotice(message, expanded, t));
 }
