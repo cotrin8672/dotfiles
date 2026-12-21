@@ -1,0 +1,3 @@
+#!/bin/sh
+# Only on Neovim's PATH: lets Snacks render math with retex (its pdflatex arguments work as is).
+exec retex --passes=1 -q "$@"

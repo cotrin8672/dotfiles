@@ -122,6 +122,10 @@ return {
 	lazy = false,
 	config = function(_, opts)
 		configure_image_terminal()
+		-- Snacks renders math only with tectonic or pdflatex; bin/pdflatex hands it to retex.
+		if vim.fn.has("win32") == 0 and vim.fn.executable("retex") == 1 then
+			vim.env.PATH = vim.fs.joinpath(vim.fn.stdpath("config"), "bin") .. ":" .. vim.env.PATH
+		end
 		require("snacks").setup(opts)
 		require("ui.indent_guides").setup()
 		-- Preview resolution can resume after close has destroyed the picker windows.
