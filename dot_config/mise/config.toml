@@ -22,6 +22,8 @@ carapace = "latest"
 "github:anomalyco/opencode" = "latest"
 "github:cordx56/rustowl" = "0.4.0"
 "github:earendil-works/pi" = "latest"
+antigravity-cli = "1.6.1"
+"npm:@earendil-works/pi-coding-agent" = "latest"
 
 [tasks.nvim-startuptime-install]
 description = "Install vim-startuptime via go install"
