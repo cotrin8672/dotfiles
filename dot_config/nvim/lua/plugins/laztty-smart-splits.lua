@@ -14,12 +14,28 @@ end
 
 local active = runtime ~= nil and vim.env.LAZTTY_PANE_ID ~= nil
 
--- laztty keeps <C-hjkl> for its own panes unless the pane's IS_NVIM user var is set.
--- Without smart-splits (over SSH, in WSL) mark the pane here, so the keys reach the
--- window mappings in init.lua.
+-- Without smart-splits (over SSH, in WSL) laztty's control helper is out of reach, so talk
+-- to laztty with OSC 1337 user vars, which travel through SSH like any terminal output:
+-- IS_NVIM makes laztty leave <C-hjkl> to Neovim, and at the edge of the Neovim layout
+-- NVIM_MOVE asks laztty to focus the next pane (on_user_var_set in laztty.lua).
 if not active then
+	local function set_user_var(name, value)
+		pcall(vim.api.nvim_ui_send, ("\27]1337;SetUserVar=%s=%s\7"):format(name, vim.base64.encode(value)))
+	end
 	local function mark(on)
-		pcall(vim.api.nvim_ui_send, ("\27]1337;SetUserVar=IS_NVIM=%s\7"):format(on and "dHJ1ZQ==" or ""))
+		set_user_var("IS_NVIM", on and "true" or "")
+	end
+	local seq = 0
+	for key, direction in pairs({ h = "Left", j = "Down", k = "Up", l = "Right" }) do
+		vim.keymap.set("n", "<C-" .. key .. ">", function()
+			if vim.fn.winnr(key) ~= vim.fn.winnr() then
+				vim.cmd.wincmd(key)
+			else
+				-- The counter makes every request a new value, even for the same direction.
+				seq = seq + 1
+				set_user_var("NVIM_MOVE", direction .. ":" .. seq)
+			end
+		end, { desc = "Move to " .. direction:lower() .. " window or laztty pane" })
 	end
 	local group = vim.api.nvim_create_augroup("LazttyPaneMarker", { clear = true })
 	vim.api.nvim_create_autocmd({ "VimEnter", "VimResume" }, {

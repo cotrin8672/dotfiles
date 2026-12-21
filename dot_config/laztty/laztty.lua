@@ -59,6 +59,17 @@ if laztty.action.SplitPane then
     end)
     table.insert(resize, { key = key, action = laztty.action.AdjustPaneSize { direction, 1 } })
   end
+  -- Neovim without smart-splits (over SSH, in WSL) asks for the next pane at its layout edge
+  -- with NVIM_MOVE = "<Direction>:<counter>" (see nvim/lua/plugins/laztty-smart-splits.lua).
+  if laztty.on_user_var_set then
+    local directions = { Left = true, Right = true, Up = true, Down = true }
+    laztty.on_user_var_set('NVIM_MOVE', function(event)
+      local direction = event.value:match('^(%a+):')
+      if directions[direction] then
+        return laztty.action.ActivatePaneDirection(direction)
+      end
+    end)
+  end
   table.insert(resize, { key = 'Enter', action = laztty.action.PopKeyTable })
   table.insert(resize, { key = 'Escape', action = laztty.action.PopKeyTable })
   config.key_tables = { resize_mode = resize }
