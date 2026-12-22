@@ -26,7 +26,8 @@
     "npm:@epicy/web",
     "npm:@monotykamary/pi-math",
     "npm:@maxpaulus/pi-btw",
-    "npm:pi-multi-pass"
+    "npm:pi-multi-pass",
+    "npm:@epicy/mode"
   ],
   "terminal": {
     "images": "kitty"
@@ -43,7 +44,8 @@
     "{\"source\":\"npm:@epicy/adaptive-edit\",\"scope\":\"user\"}": "0.3.0",
     "{\"source\":\"npm:@epicy/subagents\",\"scope\":\"user\"}": "0.6.0",
     "{\"source\":\"npm:@epicy/web\",\"scope\":\"user\"}": "0.5.0",
-    "{\"source\":\"npm:@maxpaulus/pi-btw\",\"scope\":\"user\"}": "0.1.1"
+    "{\"source\":\"npm:@maxpaulus/pi-btw\",\"scope\":\"user\"}": "0.1.1",
+    "{\"source\":\"npm:@epicy/mode\",\"scope\":\"user\"}": "0.1.0"
   },
   "hideThinkingBlock": true,
   "showHardwareCursor": true,

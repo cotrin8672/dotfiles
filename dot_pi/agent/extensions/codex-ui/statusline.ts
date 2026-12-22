@@ -4,7 +4,7 @@ import { PALETTE, paint } from "./palette.ts";
 
 // Footer:
 //   <session title>                            ███▌       21%  Opus 5.5  󰧑 high
-//   ~\ghq\github.com\cotrin8672\epicy  main
+//   ~\ghq\github.com\cotrin8672\epicy  main        mode: orchestrate
 //   <statuses other extensions set with ctx.ui.setStatus>
 // Nerd Font glyphs: 󰧑 (thinking) and  (branch).
 
@@ -54,13 +54,17 @@ function render(pi: ExtensionAPI, ctx: ExtensionContext, t: Theme, branch: strin
 		? paint(t, modelAlias(ctx.model.name ?? ctx.model.id), /-\d+$/.test(ctx.model.provider) ? PALETTE.work : undefined, undefined, true)
 		: paint(t, "no model", PALETTE.dim);
 	const right = `${meter(t, ctx.getContextUsage()?.percent ?? null)}  ${model}  ${thinking(t, pi.getThinkingLevel())}`;
+	const modeName = statuses.get("epicy-mode")?.replace(/^mode:\s*/, "").trim();
+	const mode = modeName ? `${paint(t, "mode:", PALETTE.dim)} ${paint(t, modeName, PALETTE.accent)}` : "";
+	const cwdLine = paint(t, shortCwd(ctx.cwd) + (branch ? `   ${branch}` : ""), PALETTE.dim);
 	const lines = [
 		spread(title ? title : paint(t, "new session", PALETTE.dim), right, width),
-		truncateToWidth(paint(t, shortCwd(ctx.cwd) + (branch ? `   ${branch}` : ""), PALETTE.dim), width, paint(t, "…", PALETTE.dim)),
+		spread(cwdLine, mode, width),
 	];
 	// Keep other extensions' statuses, as pi's own footer does (sorted by key, one line).
-	if (statuses.size > 0) {
-		const line = [...statuses.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, text]) => text.replace(/[\r\n]+/g, " "));
+	const rest = [...statuses.entries()].filter(([key]) => key !== "epicy-mode");
+	if (rest.length > 0) {
+		const line = rest.sort(([a], [b]) => a.localeCompare(b)).map(([, text]) => text.replace(/[\r\n]+/g, " "));
 		lines.push(truncateToWidth(line.join(" "), width, paint(t, "…", PALETTE.dim)));
 	}
 	return lines;
