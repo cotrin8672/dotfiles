@@ -1,42 +1,49 @@
 local M = {}
 
-local running = false
-local pending = false
-local command_available = nil
+local defaults = {
+	command = "zenhan.exe",
+	off_arg = "0",
+	on_arg = "1",
+}
 
-local function is_available(opts)
-	if command_available == nil then
-		command_available = vim.fn.executable(opts.command) == 1
-		if not command_available then
+local available = nil
+local running = false
+local pending_arg = nil
+
+local function is_available(command)
+	if available == nil then
+		available = vim.fn.executable(command) == 1
+		if not available then
 			vim.notify_once("zenhan.exe not found", vim.log.levels.ERROR)
 		end
 	end
 
-	return command_available
+	return available
 end
 
-local function zenhan_off(opts)
-	if not is_available(opts) then
+local function run(opts, arg)
+	if not is_available(opts.command) then
 		return
 	end
 
 	if running then
-		pending = true
+		pending_arg = arg
 		return
 	end
 
 	running = true
 	local ok, err = pcall(function()
-		vim.system({ opts.command, opts.off_arg }, {
+		vim.system({ opts.command, arg }, {
 			stdout = false,
 			stderr = false,
 		}, function()
 			running = false
 
-			if pending then
-				pending = false
+			if pending_arg then
+				local next_arg = pending_arg
+				pending_arg = nil
 				vim.schedule(function()
-					zenhan_off(opts)
+					run(opts, next_arg)
 				end)
 			end
 		end)
@@ -48,20 +55,62 @@ local function zenhan_off(opts)
 	end
 end
 
+-- Any non-ASCII character (Japanese, etc.) counts as full-width; ASCII as half-width.
+-- Blank neighbors are skipped so `i` in the indent of a Japanese line stays full-width.
+function M.is_full_width(line, col)
+	local before, after = line:sub(1, col - 1), line:sub(col)
+	local function near(s, from_end)
+		while s ~= "" do
+			local byte
+			if from_end then
+				byte = s:byte(-1)
+				s = s:sub(1, -2)
+			else
+				byte = s:byte(1)
+				s = s:sub(2)
+			end
+			if byte >= 0x80 then
+				return true -- continuation/first byte of a multibyte char
+			end
+			if byte > 0x20 then
+				return false
+			end
+		end
+		return false
+	end
+	return near(before, true) or near(after, false)
+end
+
+local function mode_for_cursor()
+	local cursor = vim.api.nvim_win_get_cursor(0)
+	return M.is_full_width(vim.api.nvim_get_current_line(), cursor[2] + 1) and "on" or "off"
+end
+
 function M.setup(opts)
+	opts = vim.tbl_deep_extend("force", defaults, opts or {})
+
 	local group = vim.api.nvim_create_augroup("zenhan", {
 		clear = true,
 	})
 
+	local function off()
+		run(opts, opts.off_arg)
+	end
+
 	vim.api.nvim_create_autocmd({
-		"FocusGained",
 		"InsertLeave",
 		"CmdlineEnter",
 		"CmdwinEnter",
+		"FocusGained",
 	}, {
 		group = group,
+		callback = off,
+	})
+
+	vim.api.nvim_create_autocmd("InsertEnter", {
+		group = group,
 		callback = function()
-			zenhan_off(opts)
+			run(opts, mode_for_cursor() == "on" and opts.on_arg or opts.off_arg)
 		end,
 	})
 end

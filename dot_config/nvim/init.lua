@@ -164,6 +164,9 @@ vim.api.nvim_create_autocmd("BufWritePre", {
 
 require("shared.java_kotlin_package").setup()
 require("config.matlab").setup()
+if vim.fn.has("win32") == 1 then
+	require("config.zenhan").setup()
+end
 
 local lazy_file_group = vim.api.nvim_create_augroup("LazyFile", { clear = true })
 
