@@ -1,29 +1,8 @@
--- Runs `retex --watch` for the nearest main.tex while Neovim is open, shows its
--- errors as diagnostics, and commits/pushes the repository periodically.
+-- Runs retex --watch for the nearest main.tex and reports build errors as diagnostics.
 local M = {}
 
 local ns = vim.api.nvim_create_namespace("retex")
-local watches = {} -- root -> { job, timer, bufs, stopping }
-
-local sync_script = [[
-git rev-parse --is-inside-work-tree >/dev/null 2>&1 || exit 0
-if [ -n "$(git status --porcelain)" ]; then
-  git add -A && git commit -qm "autosave: $(date '+%F %T')" || echo "autosave commit failed" >&2
-fi
-if git rev-parse --abbrev-ref '@{u}' >/dev/null 2>&1; then
-  git push -q || echo "autosave push failed" >&2
-fi
-]]
-
-local function sync(root)
-	vim.system({ "sh", "-c", sync_script }, { cwd = root, text = true }, function(res)
-		if res.stderr ~= "" then
-			vim.schedule(function()
-				vim.notify(vim.trim(res.stderr), vim.log.levels.WARN, { title = "TeX autosync" })
-			end)
-		end
-	end)
-end
+local watches = {} -- root -> { job, bufs, stopping }
 
 -- Returns a stream handler that calls on_build(items, summary) after each build.
 function M.reporter(on_build)
@@ -92,18 +71,11 @@ function M.attach()
 			publish(root, state, items, summary)
 		end)
 	end)
-	local interval = (tonumber(vim.env.TEX_AUTOSYNC_INTERVAL) or 60) * 1000
-	state.timer = vim.uv.new_timer()
-	state.timer:start(interval, interval, function()
-		sync(root)
-	end)
 	state.job = vim.system(
 		{ "retex", "--watch", "--no-clear", "-q", "--message-format=short", "-synctex=1", "main.tex" },
 		{ cwd = root, stdout = false, stderr = on_stderr },
 		function(res)
 			vim.schedule(function()
-				state.timer:stop()
-				state.timer:close()
 				watches[root] = nil
 				if not state.stopping then
 					vim.notify(("retex --watch exited (%d)"):format(res.code), vim.log.levels.WARN, { title = "retex" })
