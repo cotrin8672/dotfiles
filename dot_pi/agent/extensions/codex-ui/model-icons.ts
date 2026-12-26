@@ -70,7 +70,7 @@ proto.updateList = function (this: Selector) {
 	this.listContainer.children = this.listContainer.children.map((child) => {
 		if (!(child instanceof Text)) return child;
 		const text = (child as unknown as { text: string }).text;
-		const provider = providers.find((p) => text.includes(`[${p}]`));
+		const provider = providers.find((p) => text.includes(`[${p}]`) || text.includes(`[${p.replace(/-\d+$/, " · Work")}]`));
 		const icon = provider && iconSequence(row++, provider);
 		if (!icon) return child;
 		return { render: (width: number) => [inlineIcon(text, PREFIX_COLS, icon, width)], invalidate() {} };
@@ -89,7 +89,10 @@ function colorWorkRow(text: string): string {
 	if (!/\[[a-z0-9-]+-\d+\]/.test(plain)) return text;
 	const id = /^\s*(?:→\s*)?(?:✓\s*)?(\S+)/.exec(plain)?.[1];
 	const at = id ? text.indexOf(id) : -1;
-	return at < 0 ? text : `${text.slice(0, at)}${WORK_FG}${id}${WORK_RESET}${text.slice(at + id!.length)}`;
+	if (at < 0) return text;
+	// pi-multi-pass names these "<name> · Work": "id (<name> · Work) [foo-2]" → "id [foo · Work]".
+	const rest = text.slice(at + id!.length).replace(/ \(.* · Work\)(.*)\[([a-z-]+)-\d+\]/, "$1[$2 · Work]");
+	return `${text.slice(0, at)}${WORK_FG}${id}${WORK_RESET}${rest}`;
 }
 
 type ContainerProto = { addChild(c: Component): void; __codexWorkOrig?: (c: Component) => void };

@@ -6,6 +6,26 @@
         "deepseek-v4.1-flash": { "name": "DeepSeek Flash v4.1" },
         "deepseek-v4.1-flash-fast": { "name": "DeepSeek Flash v4.1 Fast" }
       }
+    },
+    "openai-2": {
+      "modelOverrides": {
+        "gpt-6.3-astra": {
+          "compat": {
+            "supportsMidConvoEffort": false,
+            "supportsMaxOutputTokens": false,
+            "supportsExplicitPromptCacheMode": false,
+            "supportsLongCacheRetention": false
+          }
+        },
+        "gpt-6.2-sol": {
+          "compat": {
+            "supportsMidConvoEffort": false,
+            "supportsMaxOutputTokens": false,
+            "supportsExplicitPromptCacheMode": false,
+            "supportsLongCacheRetention": false
+          }
+        }
+      }
     }
   }
 }
