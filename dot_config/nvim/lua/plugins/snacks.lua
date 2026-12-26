@@ -41,7 +41,16 @@ end
 
 local function configure_image_terminal()
 	local kernel = vim.uv.os_uname()
-	if kernel.sysname == "Linux" and kernel.release:lower():find("microsoft", 1, true) then
+	if kernel.sysname == "Windows_NT" and vim.env.LAZTTY_PANE_ID then
+		-- LazTTY disables KGP file transfers by default. Send PNG bytes instead.
+		table.insert(require("snacks.image.terminal").envs(), {
+			name = "laztty",
+			env = { LAZTTY_PANE_ID = true },
+			supported = true,
+			placeholders = true,
+			remote = true,
+		})
+	elseif kernel.sysname == "Linux" and kernel.release:lower():find("microsoft", 1, true) then
 		-- LazTTY reports libghostty. Its Windows process cannot open WSL cache paths.
 		local terminal = require("snacks.image.terminal")
 		local environments = terminal.envs()
@@ -122,6 +131,14 @@ return {
 	lazy = false,
 	config = function(_, opts)
 		configure_image_terminal()
+		-- Keep TeX source visible without automatic math or figure previews.
+		local doc = require("snacks.image.doc")
+		local attach = doc.attach
+		function doc.attach(buf)
+			if vim.treesitter.language.get_lang(vim.bo[buf].filetype) ~= "latex" then
+				return attach(buf)
+			end
+		end
 		-- Snacks renders math only with tectonic or pdflatex; bin/pdflatex hands it to retex.
 		if vim.fn.has("win32") == 0 and vim.fn.executable("retex") == 1 then
 			vim.env.PATH = vim.fs.joinpath(vim.fn.stdpath("config"), "bin") .. ":" .. vim.env.PATH
