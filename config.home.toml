@@ -1,0 +1,8 @@
+[bootstrap.packages]
+"scoop:versions/steam" = "latest"
+"scoop:extras/blender" = "latest"
+"scoop:extras/rustdesk" = "latest"
+"scoop:cloudflared" = "latest"
+"scoop:versions/postgresql17" = "latest"
+"scoop:llvm" = "latest"
+"scoop:slang" = "latest"

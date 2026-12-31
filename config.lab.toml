@@ -1,0 +1,6 @@
+[bootstrap.packages]
+"scoop:extras/zotero" = "latest"
+
+[tools]
+"github:latex-lsp/texlab" = "latest"
+"cargo:retex" = "latest"

@@ -1,0 +1,4 @@
+miserc.local.toml
+config.local.toml
+mise.local.toml
+*.lock.local
