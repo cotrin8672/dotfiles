@@ -23,7 +23,9 @@ PowerShell 7、Git、Scoop、WinGet、mise を導入済みの Windows x64 で実
 
 - 実行中だけ MISE_CONFIG_DIR と MISE_ENV を指定する。通常シェルの PATH や既存のグローバル mise 設定の切り替えは行わない。導入先の Scoop、WinGet、mise の実体は通常のユーザー環境と共通。
 - WinGet は Tailscale、Juliaup、VC++ ランタイムを担当する。昇格や初回ログインが必要な場合がある。Julia 本体は juliaup、Rust のバージョン選択は mise、ツールチェーンの導入は rustup が担当する。
-- Zen Browser と Zotero はアプリ内更新で Scoop の current が実ディレクトリに変わることがある。この場合はインストールと更新から除外する。直接 mise bootstrap を実行すると保護処理を通らず、再インストールされる可能性がある。
+- Zen Browser と Zotero の本体更新はアプリを閉じて `./bootstrap.ps1 main -Update` で行う。PC に合わせて main、home、lab を選ぶ。特にブラウザのセキュリティ更新を滞らせないよう定期的に実行する。
+- 導入・更新後に distribution/policies.json の DisableAppUpdate を有効にする。Zen は Scoop の persist に保持される。Zotero は版ごとに再設定が必要。直接 scoop update や mise bootstrap を使った場合は `./scripts/app-update-policy.ps1 -ScoopRoot "$HOME/scoop"` で再適用する。
+- 旧環境で current が実ディレクトリに変わった場合は自動修復せず、プロファイルと保存先の確認が済むまで対象外とする。
 - 初回 dry-run の scoop bucket add personal 表示には URL がない。実行時はスクリプトが先に URL 付きで登録する。
 - 新構成に含まれない既存のアプリやデータは削除しない。既存の gh、Pi などが PATH で優先される場合がある。
 - LuaSnip のオプション依存 jsregexp は Git の sh、GNU Make、Zig、Scoop 版 Neovim を用意し、プラグインのルートで `make install_jsregexp "CC=zig cc"` を実行する。プラグイン設定自体は旧環境側にある。

@@ -79,8 +79,15 @@ try {
         if (!$targets.Count) { throw 'No eligible packages' }
     }
     $operation = if ($Update) { 'upgrade' } else { 'apply' }
-    mise bootstrap packages $operation @targets @preview
-    if ($LASTEXITCODE -ne 0) { throw "Package $operation failed" }
+    try {
+        mise bootstrap packages $operation @targets @preview
+        if ($LASTEXITCODE -ne 0) { throw "Package $operation failed" }
+    } finally {
+        # Reapply after replacing a version directory, even on partial failure.
+        $apps = @('zen-browser')
+        if ($ProfileName -ne 'home') { $apps += 'zotero' }
+        & "$PSScriptRoot/scripts/app-update-policy.ps1" -ScoopRoot $scoopRoot -Apps $apps -DryRun:$DryRun
+    }
     if ($Update) { mise upgrade @preview }
     else { mise bootstrap --only tools @preview }
     if ($LASTEXITCODE -ne 0) { throw 'mise failed' }
